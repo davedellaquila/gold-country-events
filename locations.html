@@ -346,7 +346,8 @@ var CATS = [
   {id:'sight', label:'Sights & viewpoints'},
   {id:'road',  label:'Roads'},
   {id:'overlooks', label:'Scenic overlooks'},
-  {id:'pullouts', label:'Marked pullouts'}
+  {id:'pullouts', label:'Marked pullouts'},
+  {id:'lakes', label:'Lakes'}
 ];
 var CAT_LABEL = {marker:'Historical marker', winery:'Winery & vineyard', food:'Food, drink & stays', sight:'Sights & viewpoints', road:'Road'};
 var TAGS = {
@@ -397,7 +398,7 @@ function isSteakhouse(r){
    The Nov 27 pullout entry authored the kind phrase into each new record's
    short description ("designated scenic overlook" / "marked pullout"); the
    slug sets cover the pre-existing sights whose text predates the phrases.
-   Sights fitting neither (observatory, museum, lakes, geologic site) carry
+   Sights fitting neither (observatory, museum, geologic site) carry
    no pill, per Dave's ruling. */
 var OVERLOOK_SLUGS = { 'donnell-vista': 1, 'leavitt-falls-vista-point': 1 };
 var PULLOUT_SLUGS = { 'cape-horn-vista': 1, 'sr-4-vista-turnout-at-spicer-meadow-rd': 1 };
@@ -411,6 +412,18 @@ function isPullout(r){
   if(PULLOUT_SLUGS[r.slug]) return true;
   return /marked (roadside )?pullout/i.test(r.short_description||'');
 }
+
+/* Lakes (Dave, Nov 29, 2026): a sights-side pill for lakes and reservoirs
+   that are places in their own right — destination/recreation lakes where
+   the lake itself is the place. NOT dams, not plaques about events at a
+   lake, not viewpoints over one (those stay overlooks/pullouts), not
+   lakeside businesses, not roads that end at one. Name/description signals
+   overmatch all of those, so the pill is a verified slug set, STEAK_SLUGS
+   style: most qualifiers are HMdb records whose plaque subject IS the
+   lake, so this classifier deliberately admits marker records. New lake
+   records join by slug when a sweep verifies the lake itself is the place. */
+var LAKE_SLUGS = { 'don-pedro-lake': 1, 'jenkinson-lake': 1, 'lake-tahoe': 1, 'mosquito-lakes': 1, 'the-story-under-the-lake': 1 };
+function isLake(r){ return !!LAKE_SLUGS[r.slug]; }
 /* Asian (Dave, Nov 24): the umbrella over every Asian-cuisine restaurant —
    all of Chinese, plus Japanese/sushi, Thai, Vietnamese, Korean, Indian,
    Nepalese/Himalayan, Laotian, Filipino-led and Mongolian places. Strong
@@ -435,6 +448,7 @@ var TAGFNS = {
   steakhouse: isSteakhouse,
   overlooks: isOverlook,
   pullouts: isPullout,
+  lakes: isLake,
   other: function(r){
     if(r._cat!=='food') return false;
     for(var t in TAGS){ if(TAGS[t][r.slug]) return false; }
@@ -632,7 +646,7 @@ function facetTowns(){
   return counts;
 }
 function renderPills(){
-  var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, other:0, overlooks:0, pullouts:0};
+  var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, other:0, overlooks:0, pullouts:0, lakes:0};
   rows.forEach(function(r){ if(state.hideVisited && visited[r.slug]) return; counts.all++; counts[r._cat]++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
   var html='';
   CATS.forEach(function(c){
