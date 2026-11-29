@@ -4,17 +4,19 @@
 # locations.html in THIS repo (gold-country-events) is the single source of
 # truth for the Places of the Gold Country page. It serves at two addresses:
 #   - https://events.fiddletowngazette.com/locations.html   (this repo)
-#   - https://locations.fiddletowngazette.com/              (gold-country-locations repo)
+#   - https://places.fiddletowngazette.com/                 (gold-country-places repo, CANONICAL since Nov 29, 2026)
+# locations.fiddletowngazette.com now serves only a redirect to places —
+# do NOT sync the full page there again.
 # Run this after ANY change to locations.html or the places icon assets.
-# It copies the page + assets into davedellaquila/gold-country-locations via
+# It copies the page + assets into davedellaquila/gold-country-places via
 # the GitHub Contents API and verifies every copied file is byte-identical,
 # so the two copies cannot drift. Requires: gh (authenticated), python3.
 set -euo pipefail
 cd "$(dirname "$0")"
-REPO="davedellaquila/gold-country-locations"
+REPO="davedellaquila/gold-country-places"
 python3 - <<'EOF'
 import subprocess, base64, json, hashlib, sys
-REPO = 'davedellaquila/gold-country-locations'
+REPO = 'davedellaquila/gold-country-places'
 PAIRS = [('locations.html', 'index.html'),
          ('icon-places.svg', 'icon-places.svg'),
          ('places-favicon.ico', 'places-favicon.ico'),
