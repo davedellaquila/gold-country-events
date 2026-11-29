@@ -208,6 +208,8 @@ footer{font-family:Inter,sans-serif;font-size:12.5px;color:var(--muted);margin-t
 .evrow:hover{border-color:var(--gold)}
 .evrow .evname{font-weight:700;font-size:15.5px}
 .evrow .evwhen{font-family:Inter,sans-serif;font-size:13px;color:var(--muted);white-space:nowrap}
+.detail-map{height:260px;margin:14px 0 2px;border:1px solid rgba(60,40,20,.25);border-radius:12px;overflow:hidden;position:relative;z-index:0;background:#e8e2d4}
+.detail-map .leaflet-container{font-family:Inter,sans-serif}
 .detail-loading{font-family:Inter,sans-serif;color:var(--muted);padding:40px 0;font-size:15px}
 .detail-bottom{margin-top:26px}
 a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--muted)}
@@ -259,6 +261,7 @@ a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thicknes
       <h1 class="detail-title" id="detail-title"></h1>
       <p class="detail-desc" id="detail-desc"></p>
       <div class="detail-info" id="detail-info"></div>
+      <div class="detail-map" id="detail-map" hidden></div>
       <div class="detail-actions">
         <button class="copy-btn" id="detail-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg> <span>Share</span></button>
         <button class="visited-btn" id="detail-visited" type="button" aria-pressed="false">Mark as visited</button>
@@ -294,7 +297,7 @@ a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thicknes
 "use strict";
 var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkZnRjZWJhZnRuZ2NkanZ4cmdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA1NDA5NDcsImV4cCI6MjA3NjExNjk0N30.8AlcsUMJSxBlua-ehaGLAn69bbORoMBdjM--MSxxXF0';
 var BASE = 'https://ydftcebaftngcdjvxrgl.supabase.co/rest/v1/';
-var SHARE_BASE = 'https://locations.fiddletowngazette.com/';
+var SHARE_BASE = 'https://places.fiddletowngazette.com/';
 var EVENTS_URL = 'https://events.fiddletowngazette.com/';
 var PAGE = 48;
 var LS_KEY = 'gcloc.filters.v1';
@@ -1092,6 +1095,40 @@ function setDetailPhoto(idx){
     });
   } else strip.hidden=true;
 }
+/* Detail map (Dave, Nov 29, 2026): a real Leaflet + OpenStreetMap map on
+   the detail view, centered on the record's verified pin. Lazy by
+   construction — Leaflet loads only when a pinned detail opens, one map
+   at a time, torn down on exit. Pinless records show no map at all. The
+   map-app pills stay for directions; this map is for seeing the spot. */
+var detailMap=null, leafletLoading=null;
+function loadLeaflet(){
+  if(window.L) return Promise.resolve();
+  if(leafletLoading) return leafletLoading;
+  leafletLoading=new Promise(function(res, rej){
+    var css=document.createElement('link'); css.rel='stylesheet';
+    css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+    var sc=document.createElement('script'); sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    sc.onload=res; sc.onerror=rej; document.head.appendChild(sc);
+  });
+  return leafletLoading;
+}
+function teardownDetailMap(){
+  if(detailMap){ try{ detailMap.remove(); }catch(e){} detailMap=null; }
+}
+function renderDetailMap(r){
+  var el=$('detail-map'); if(!el) return;
+  teardownDetailMap();
+  if(r.latitude==null || r.longitude==null){ el.hidden=true; el.innerHTML=''; return; }
+  el.hidden=false; el.innerHTML='';
+  var slugAtOpen=r.slug;
+  loadLeaflet().then(function(){
+    if(currentDetail!==slugAtOpen || !window.L) return;
+    detailMap=L.map(el, {scrollWheelZoom:false}).setView([r.latitude, r.longitude], 14);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'\u00a9 OpenStreetMap contributors'}).addTo(detailMap);
+    L.marker([r.latitude, r.longitude]).addTo(detailMap).bindPopup(esc(r.name));
+    setTimeout(function(){ if(detailMap) detailMap.invalidateSize(); }, 80);
+  }).catch(function(){ el.hidden=true; });
+}
 function showDetail(slug){
   var r=bySlug[slug];
   if(!r){ if(dataReady) showList(false); return; }
@@ -1135,10 +1172,12 @@ function showDetail(slug){
   var bg=$('detail-burger');
   if(BURGER_GUIDE[slug]){ bg.href=BURGER_BASE+'?place='+encodeURIComponent(BURGER_GUIDE[slug])+'#/place/'+encodeURIComponent(BURGER_GUIDE[slug]); bg.classList.remove('hidden'); } else bg.classList.add('hidden');
   renderDetailEvents(slug);
+  renderDetailMap(r);
   document.title=r.name+' — Places of the Gold Country';
   window.scrollTo(0,0);
 }
 function showList(restore){
+  teardownDetailMap();
   var wasDetail=currentDetail;
   currentDetail=null; currentPhoto=null; currentGallery=[]; currentPhotoIdx=0;
   detailView.hidden=true; listView.style.display='';
