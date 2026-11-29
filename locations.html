@@ -109,6 +109,13 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
 .towns{margin-top:8px}
 .towns button{font-size:12.5px;min-height:34px;padding:6px 11px}
 .towns button.towns-toggle{border-style:dashed;font-weight:600}
+/* Towns | Counties toggle (Dave, Nov 29, 2026): segmented control in the towns group's warm-gray family */
+.geotoggle{display:inline-flex;background:var(--town);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;align-items:center}
+.towns .geotoggle button{border:none;background:transparent;min-height:30px;padding:4px 12px;font-size:12.5px}
+.towns .geotoggle button:not(.active){background:transparent}
+.towns .geotoggle button.active{background:var(--ink);color:var(--bg)}
+.towns button.countychip{border-style:dashed;font-weight:700}
+
 .count{font-family:Inter,sans-serif;font-size:13px;color:var(--muted);margin-top:10px}
 .count:empty{margin:0}
 .grid{margin-top:18px}
@@ -449,12 +456,12 @@ function inCat(r, cat){
 
 /* ---------- state ---------- */
 var rows = [], bySlug = {}, evByLoc = {}, eventsLoaded = false;
-var state = { q:'', cat:'all', town:'', shown: PAGE, hideVisited:false };
+var state = { q:'', cat:'all', town:'', county:'', geoMode:'towns', shown: PAGE, hideVisited:false };
 try{
   var saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-  if(saved){ state.q = saved.q||''; state.cat = saved.cat||'all'; state.town = saved.town||''; state.hideVisited = !!saved.hideVisited; }
+  if(saved){ state.q = saved.q||''; state.cat = saved.cat||'all'; state.town = saved.town||''; state.county = saved.county||''; state.geoMode = (saved.geoMode==='counties') ? 'counties' : 'towns'; state.hideVisited = !!saved.hideVisited; }
 }catch(e){}
-function saveState(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({q:state.q, cat:state.cat, town:state.town, hideVisited:state.hideVisited})); }catch(e){} }
+function saveState(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({q:state.q, cat:state.cat, town:state.town, county:state.county, geoMode:state.geoMode, hideVisited:state.hideVisited})); }catch(e){} }
 
 /* ---------- visited (Burgers guide pattern, Nov 24, 2026) ---------- */
 var VISITED_KEY='gcloc.visited.v1';
@@ -607,6 +614,7 @@ function filtered(){
   return rows.filter(function(r){
     if(state.hideVisited && visited[r.slug]) return false;
     if(!inCat(r, state.cat)) return false;
+    if(state.county && (r.region||'')!==state.county) return false;
     if(state.town && (r.city||'')!==state.town) return false;
     if(q && r._hay.indexOf(q)===-1) return false;
     return true;
@@ -617,6 +625,7 @@ function facetTowns(){
   rows.forEach(function(r){
     if(state.hideVisited && visited[r.slug]) return;
     if(!inCat(r, state.cat)) return;
+    if(state.county && (r.region||'')!==state.county) return;
     if(q && r._hay.indexOf(q)===-1) return;
     if(r.city) counts[r.city]=(counts[r.city]||0)+1;
   });
@@ -645,6 +654,7 @@ function catLabel(){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===state.cat) r
 function activeFilterCount(){
   var n = 0;
   if(state.cat !== 'all') n++;
+  if(state.county) n++;
   if(state.town) n++;
   if(state.q) n++;
   if(state.hideVisited) n++;
@@ -654,6 +664,7 @@ function renderFilterSummary(){
   var t = document.getElementById('filtersum-text'), badge = document.getElementById('filtersum-n');
   if(!t) return;
   var parts = [catLabel()];
+  if(state.county) parts.push(state.county);
   if(state.town) parts.push(state.town);
   if(state.q) parts.push('\u201C' + state.q + '\u201D');
   if(state.hideVisited) parts.push('Visited hidden');
@@ -782,7 +793,61 @@ function nearestTowns(town, counts){
    morning cap condition (which left filtered views uncapped): the collapse
    now holds under category filters and search too, with every town still
    one tap away behind the expander. */
+
+/* Towns | Counties toggle (Dave, Nov 29, 2026): the geographic pill group
+   has two modes. Towns mode is the original behavior; Counties mode shows
+   a pill per county (region values ending in " County") with live counts.
+   Picking a county filters the results AND narrows the town pills to the
+   towns inside it — county, then town drill-down. A town selection that
+   falls outside the picked county is cleared rather than landing on an
+   empty list. Mode + county persist with the other filters. */
+function geoToggleHTML(){
+  return '<span class="geotoggle" role="group" aria-label="Browse by towns or counties">'
+    +'<button type="button" data-geo="towns" class="'+(state.geoMode==='towns'?'active':'')+'" aria-pressed="'+(state.geoMode==='towns')+'">Towns</button>'
+    +'<button type="button" data-geo="counties" class="'+(state.geoMode==='counties'?'active':'')+'" aria-pressed="'+(state.geoMode==='counties')+'">Counties</button></span>';
+}
+function wireGeoToggle(){
+  townsEl.querySelectorAll('button[data-geo]').forEach(function(b){
+    b.addEventListener('click', function(){ var v=b.getAttribute('data-geo'); if(state.geoMode!==v){ state.geoMode=v; saveState(); renderTowns(); } });
+  });
+}
+function facetCounties(){
+  var q=normName(state.q), counts={};
+  rows.forEach(function(r){
+    if(state.hideVisited && visited[r.slug]) return;
+    if(!inCat(r, state.cat)) return;
+
+    if(q && r._hay.indexOf(q)===-1) return;
+    var rg=r.region||'';
+    if(/ County$/.test(rg)) counts[rg]=(counts[rg]||0)+1;
+  });
+  return counts;
+}
+function renderCountyPills(){
+  var counts=facetCounties();
+  if(state.county && !counts[state.county]){ state.county=''; saveState(); }
+  var names=Object.keys(counts).sort();
+  var html=geoToggleHTML()+'<button type="button" data-county="" class="'+(state.county===''?'active':'')+'" aria-pressed="'+(state.county==='')+'">All counties</button>';
+  names.forEach(function(cn){
+    html+='<button type="button" data-county="'+esc(cn)+'" class="'+(state.county===cn?'active':'')+'" aria-pressed="'+(state.county===cn)+'">'+esc(cn)+' ('+counts[cn]+')</button>';
+  });
+  townsEl.innerHTML=html;
+  wireGeoToggle();
+  townsEl.querySelectorAll('button[data-county]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var v=b.getAttribute('data-county');
+      state.county=(state.county===v && v!=='') ? '' : v;
+      if(state.county && state.town){
+        var inCounty=false;
+        rows.forEach(function(r){ if(r.city===state.town && r.region===state.county) inCounty=true; });
+        if(!inCounty) state.town='';
+      }
+      townsOpen=false; state.shown=PAGE; saveState(); renderTowns(); renderGrid(true); scrollToResults();
+    });
+  });
+}
 function renderTowns(){
+  if(state.geoMode==='counties'){ renderCountyPills(); return; }
   var counts=facetTowns();
   if(state.town && !counts[state.town]){ state.town=''; saveState(); }
   var names=Object.keys(counts).sort();
@@ -800,7 +865,7 @@ function renderTowns(){
   } else {
     shown=[state.town].concat(nearestTowns(state.town, counts));
   }
-  var html='<button type="button" data-town="" class="'+(state.town===''?'active':'')+'" aria-pressed="'+(state.town==='')+'">All towns</button>';
+  var html=geoToggleHTML()+(state.county ? '<button type="button" data-county-clear="1" class="countychip" title="Clear the county filter">'+esc(state.county)+' \u2715</button>' : '')+'<button type="button" data-town="" class="'+(state.town===''?'active':'')+'" aria-pressed="'+(state.town==='')+'">All towns</button>';
   shown.forEach(function(t){
     html+='<button type="button" data-town="'+esc(t)+'" class="'+(state.town===t?'active':'')+'" aria-pressed="'+(state.town===t)+'">'+esc(t)+' ('+counts[t]+')</button>';
   });
@@ -813,6 +878,9 @@ function renderTowns(){
   });
   var tg=townsEl.querySelector('button[data-towns-toggle]');
   if(tg) tg.addEventListener('click', function(){ townsOpen=!townsOpen; renderTowns(); });
+  wireGeoToggle();
+  var cc=townsEl.querySelector('button[data-county-clear]');
+  if(cc) cc.addEventListener('click', function(){ state.county=''; townsOpen=false; state.shown=PAGE; saveState(); renderTowns(); renderGrid(true); scrollToResults(); });
 }
 /* Preferred map app — the Burgers guide pattern (Nov 24, 2026): one
    device-saved choice drives every map link. The storage key is SHARED with
