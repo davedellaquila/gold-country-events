@@ -837,7 +837,7 @@ function renderDetailInfo(r){
   }
   if(r.website_url){
     var label=r.website_url; try{ label=new URL(r.website_url).hostname.replace(/^www\./,''); }catch(e){}
-    var what = r._cat==='marker' ? 'Marker record at HMdb' : (r._cat==='road' && /facebook\.com/.test(r.website_url||'') ? 'Source: Tim Mayhew / Pashnit on Facebook' : 'Visit website');
+    var what = r._cat==='marker' ? 'Marker record at HMdb' : (r._cat==='road' && /facebook\.com/.test(r.website_url||'') ? 'Source: Tim Mayhew on Facebook' : 'Visit website');
     rowsHtml+=infoRow('Website','<a href="'+esc(r.website_url)+'" target="_blank" rel="noopener">'+esc(label)+'</a><span class="info-sub">'+what+'</span>');
   }
   var area=[r.city, r.region].filter(Boolean).join(' · ');
