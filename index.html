@@ -136,6 +136,9 @@
   .mappref button{border:1px solid var(--line2);background:var(--map-bg);color:var(--ink2);
     border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:600;cursor:pointer;min-height:36px}
   .mappref button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  /* Pull-to-refresh (Dave, Nov 29, 2026 — inherited behavior on every database page) */
+  .ptr{position:fixed;top:10px;left:50%;transform:translate(-50%,-64px);z-index:95;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:999px;padding:8px 16px;font-family:"Public Sans",system-ui,sans-serif;font-size:13.5px;font-weight:700;box-shadow:var(--shadow);opacity:0;transition:transform .18s ease,opacity .18s ease;pointer-events:none;white-space:nowrap}
+  .ptr.show{opacity:1}
   @media (prefers-color-scheme: dark){.mappref button[aria-pressed="true"]{color:#241a08}}
   .save-star{position:absolute;top:10px;left:10px;z-index:3;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,253,247,.94);border:1px solid var(--line2);color:var(--muted);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(60,35,0,.12)}
   .save-star[aria-pressed="true"]{color:var(--accent);background:var(--accent-soft);border-color:var(--accent)}
@@ -409,6 +412,7 @@
   <button class="lb-nav lb-next" id="lb-next" type="button" aria-label="Next photo">›</button>
 </div>
 
+<div id="ptr" class="ptr" aria-hidden="true"><span id="ptr-label">Pull to refresh</span></div>
 <script>
 (function(){
   "use strict";
@@ -1204,17 +1208,49 @@
   });
   window.addEventListener('resize', syncStickyTop);
 
+
+  /* ---------- pull-to-refresh (Dave, Nov 29, 2026) ---------- */
+  (function(){
+    var ptr=$('ptr'), label=$('ptr-label'), startY=null, pulling=false, busy=false, THRESH=72;
+    function atTop(){ return (window.scrollY||document.documentElement.scrollTop||0)<=0; }
+    function canPull(){ return !busy && loaded && !scrim.classList.contains('open'); }
+    function hide(){ ptr.classList.remove('show'); ptr.style.transform=''; }
+    document.addEventListener('touchstart', function(e){
+      if(!canPull() || !atTop()){ startY=null; pulling=false; return; }
+      startY=e.touches[0].clientY; pulling=true; ptr._ready=false;
+    }, {passive:true});
+    document.addEventListener('touchmove', function(e){
+      if(!pulling || startY===null) return;
+      var dy=e.touches[0].clientY-startY;
+      if(dy<=0 || !atTop()){ hide(); return; }
+      if(e.cancelable) e.preventDefault();
+      var d=Math.min(dy,110);
+      ptr.style.transform='translate(-50%,'+(d-64)+'px)';
+      ptr.classList.add('show');
+      ptr._ready = dy>=THRESH;
+      label.textContent = ptr._ready ? 'Release to refresh' : 'Pull to refresh';
+    }, {passive:false});
+    document.addEventListener('touchend', function(){
+      if(!pulling) return;
+      pulling=false;
+      var ready=ptr._ready; ptr._ready=false; startY=null;
+      if(!ready || !canPull()){ hide(); return; }
+      busy=true;
+      label.textContent='Refreshing\u2026';
+      ptr.classList.add('show'); ptr.style.transform='translate(-50%,0)';
+      load(true).then(function(){ busy=false; hide(); label.textContent='Pull to refresh'; });
+    });
+  })();
+
   /* ---------- Load ---------- */
   function skeleton(){
     var s='';
     for(var i=0;i<6;i++) s += '<div class="skel pulse"><div class="a"></div><div class="b"></div><div class="c"></div></div>';
     resultsEl.innerHTML = '<div class="skel-grid" aria-label="Loading events">'+s+'</div>';
   }
-  function load(){
-    skeleton();
-    $('count-big').textContent = 'Loading the events database…';
-    $('count-small').textContent = '';
-    fetch(FEED_URL, { cache: 'no-store', headers: { 'apikey': ANON_KEY, 'Authorization': 'Bearer ' + ANON_KEY } })
+  function load(quiet){
+    if(!quiet){ skeleton(); $('count-big').textContent = 'Loading the events database…'; $('count-small').textContent = ''; }
+    return fetch(FEED_URL, { cache: 'no-store', headers: { 'apikey': ANON_KEY, 'Authorization': 'Bearer ' + ANON_KEY } })
       .then(function(res){ if(!res.ok) throw new Error('feed ' + res.status); return res.json(); })
       .then(function(data){
         rows = data.map(normalize).filter(function(ev){ return ev.start; });

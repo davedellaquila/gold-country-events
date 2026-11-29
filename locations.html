@@ -98,6 +98,13 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
 #pills button:not(.active){background:var(--chip)}
 .towns button:not(.active){background:var(--town)}
 .mappref button:not(.active){background:var(--teal-bg)}
+/* Pull-to-refresh (Dave, Nov 29, 2026 — inherited behavior on every database
+   page): pull down at the top of the list to re-fetch the feed. State —
+   pills, search, visited/saved — is preserved; no trigger in a detail view
+   or the photo viewer. */
+.ptr{position:fixed;top:10px;left:50%;transform:translate(-50%,-64px);z-index:95;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-family:Inter,system-ui,sans-serif;font-size:13.5px;font-weight:700;box-shadow:var(--shadow);opacity:0;transition:transform .18s ease,opacity .18s ease;pointer-events:none;white-space:nowrap}
+.ptr.show{opacity:1}
+
 .filters button:focus-visible,.search:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .towns{margin-top:8px}
 .towns button{font-size:12.5px;min-height:34px;padding:6px 11px}
@@ -274,6 +281,7 @@ a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thicknes
 </div>
 
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-events"></script>
+<div id="ptr" class="ptr" aria-hidden="true"><span id="ptr-label">Pull to refresh</span></div>
 <script>
 (function(){
 "use strict";
@@ -1185,6 +1193,43 @@ if(detailVisitedBtn){ detailVisitedBtn.addEventListener('click', function(){
 moreBtn.addEventListener('click', function(){ state.shown+=PAGE; renderGrid(false); });
 window.addEventListener('resize', (function(){ var t; return function(){ clearTimeout(t); t=setTimeout(function(){ if(dataReady && !currentDetail) renderGrid(false); }, 250); }; })());
 
+
+/* ---------- pull-to-refresh (Dave, Nov 29, 2026) ---------- */
+(function(){
+  var ptr=$('ptr'), label=$('ptr-label'), startY=null, pulling=false, busy=false, THRESH=72;
+  function atTop(){ return (window.scrollY||document.documentElement.scrollTop||0)<=0; }
+  function canPull(){ return !busy && dataReady && !currentDetail && viewer.hidden; }
+  function hide(){ ptr.classList.remove('show'); ptr.style.transform=''; }
+  document.addEventListener('touchstart', function(e){
+    if(!canPull() || !atTop()){ startY=null; pulling=false; return; }
+    startY=e.touches[0].clientY; pulling=true; ptr._ready=false;
+  }, {passive:true});
+  document.addEventListener('touchmove', function(e){
+    if(!pulling || startY===null) return;
+    var dy=e.touches[0].clientY-startY;
+    if(dy<=0 || !atTop()){ hide(); return; }
+    if(e.cancelable) e.preventDefault();
+    var d=Math.min(dy,110);
+    ptr.style.transform='translate(-50%,'+(d-64)+'px)';
+    ptr.classList.add('show');
+    ptr._ready = dy>=THRESH;
+    label.textContent = ptr._ready ? 'Release to refresh' : 'Pull to refresh';
+  }, {passive:false});
+  document.addEventListener('touchend', function(){
+    if(!pulling) return;
+    pulling=false;
+    var ready=ptr._ready; ptr._ready=false; startY=null;
+    if(!ready || !canPull()){ hide(); return; }
+    busy=true;
+    label.textContent='Refreshing…';
+    ptr.classList.add('show'); ptr.style.transform='translate(-50%,0)';
+    refreshPlaces().then(function(){ busy=false; hide(); label.textContent='Pull to refresh'; });
+  });
+})();
+function refreshPlaces(){
+  return loadLocations().then(function(all){ ingestLocations(all); }).catch(function(){});
+}
+
 /* ---------- boot: route first, then data ---------- */
 var initialRoute=routeSlug();
 if(initialRoute){
@@ -1204,7 +1249,7 @@ window.addEventListener('hashchange', function(){
   else showList(true);
 });
 
-loadLocations().then(function(all){
+function ingestLocations(all){
   /* Territory scope (Dave's scoping ruling, Nov 25, 2026): one shared
      database, separate front ends, each showing only its own territory.
      The southern counties (Santa Clara, Santa Cruz, San Mateo) surface
@@ -1237,10 +1282,12 @@ loadLocations().then(function(all){
   loadEvents().then(applyEvents).catch(function(){ eventsLoaded=true; });
   loadGalleryExtras().catch(function(){});
   loadLongDescriptions().catch(function(){});
-}).catch(function(){
+}
+function bootLoadError(){
   grid.innerHTML='<p class="empty">Couldn’t reach the locations database just now — please reload to try again.</p>';
   countEl.textContent='';
-});
+}
+loadLocations().then(ingestLocations).catch(bootLoadError);
 })();
 </script>
 </body>
