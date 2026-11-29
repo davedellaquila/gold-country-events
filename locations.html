@@ -422,7 +422,7 @@ function isPullout(r){
    style: most qualifiers are HMdb records whose plaque subject IS the
    lake, so this classifier deliberately admits marker records. New lake
    records join by slug when a sweep verifies the lake itself is the place. */
-var LAKE_SLUGS = { 'don-pedro-lake': 1, 'jenkinson-lake': 1, 'lake-tahoe': 1, 'mosquito-lakes': 1, 'the-story-under-the-lake': 1 };
+var LAKE_SLUGS = { 'don-pedro-lake': 1, 'jenkinson-lake': 1, 'lake-tahoe': 1, 'mosquito-lakes': 1, 'the-story-under-the-lake': 1 , 'bear-river-reservoir': 1, 'lake-isabella': 1, 'union-valley-reservoir': 1, 'ice-house-reservoir': 1, 'loon-lake': 1, 'caples-lake': 1, 'silver-lake': 1, 'pardee-reservoir': 1, 'camanche-reservoir': 1, 'calero-reservoir': 1, 'lexington-reservoir': 1, 'uvas-reservoir': 1, 'chesbro-reservoir': 1, 'folsom-lake': 1, 'pinecrest-lake': 1, 'spicer-meadow-reservoir': 1, 'lake-alpine': 1, 'tulloch-reservoir': 1, 'new-hogan-lake': 1, 'lake-amador': 1, 'scotts-flat-reservoir': 1, 'rollins-reservoir': 1, 'lake-clementine': 1, 'englebright-lake': 1, 'new-bullards-bar-reservoir': 1, 'beardsley-reservoir': 1, 'cherry-lake': 1, 'french-meadows-reservoir': 1, 'clear-lake': 1, 'lake-berryessa': 1, 'echo-lake': 1, 'anderson-reservoir': 1, 'coyote-lake': 1, 'stevens-creek-reservoir': 1 };
 function isLake(r){ return !!LAKE_SLUGS[r.slug]; }
 /* Asian (Dave, Nov 24): the umbrella over every Asian-cuisine restaurant —
    all of Chinese, plus Japanese/sushi, Thai, Vietnamese, Korean, Indian,
