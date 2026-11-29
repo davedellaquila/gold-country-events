@@ -161,6 +161,12 @@ footer{font-family:Inter,sans-serif;font-size:12.5px;color:var(--muted);margin-t
 /* ---------- photo viewer (full-screen, drag-down to dismiss) ---------- */
 .viewer{position:fixed;inset:0;z-index:120;background:rgba(12,9,6,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;touch-action:none}
 .viewer[hidden]{display:none}
+.map-viewer{position:fixed;inset:0;z-index:130;background:var(--bg);display:flex;flex-direction:column}
+.map-viewer[hidden]{display:none}
+.map-viewer-map{flex:1;min-height:0;position:relative;z-index:0}
+.map-viewer .viewer-close{border-color:var(--line);background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.map-viewer-hint{margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font-family:Inter,sans-serif;font-size:14px;font-weight:600;color:var(--ink);background:var(--paper);border-top:1px solid var(--line);text-align:center}
+.map-expand-btn{width:34px;height:34px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;line-height:1;cursor:pointer;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:0}
 .viewer img{max-width:96vw;max-height:84vh;object-fit:contain;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.5);-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .viewer-cap{color:#f5ead8;font-family:Inter,sans-serif;font-size:13.5px;margin:12px 0 0;text-align:center}
 .viewer-close{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff;font-size:20px;cursor:pointer;line-height:1;z-index:2}
@@ -288,6 +294,12 @@ a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thicknes
     <p class="viewer-cap" id="viewer-cap"></p>
   </div>
   <p class="viewer-hint">Drag down or tap ✕ to close</p>
+</div>
+
+<div class="map-viewer" id="map-viewer" hidden role="dialog" aria-modal="true" aria-label="Full-screen map">
+  <button class="viewer-close" id="map-viewer-close" type="button" aria-label="Close map">✕</button>
+  <div class="map-viewer-map" id="map-viewer-map"></div>
+  <p class="map-viewer-hint" id="map-viewer-title"></p>
 </div>
 
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-events"></script>
@@ -1126,8 +1138,38 @@ function renderDetailMap(r){
     detailMap=L.map(el, {scrollWheelZoom:false}).setView([r.latitude, r.longitude], 14);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'\u00a9 OpenStreetMap contributors'}).addTo(detailMap);
     L.marker([r.latitude, r.longitude]).addTo(detailMap).bindPopup(esc(r.name));
+    var ExpandControl=L.Control.extend({ options:{position:'topright'}, onAdd:function(){
+      var b=document.createElement('button'); b.type='button'; b.className='map-expand-btn';
+      b.textContent='\u26f6'; b.title='Open full-screen map'; b.setAttribute('aria-label','Open full-screen map');
+      L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
+      b.addEventListener('click', function(){ openMapViewer(r); });
+      return b;
+    }});
+    detailMap.addControl(new ExpandControl());
     setTimeout(function(){ if(detailMap) detailMap.invalidateSize(); }, 80);
   }).catch(function(){ el.hidden=true; });
+}
+/* Full-screen map (Dave, Nov 29, 2026): the expand control on the embedded
+   map opens the same pin in a full-screen dialog — a second, independent
+   Leaflet instance with wheel zoom on, so closing it leaves the embedded
+   map exactly as it was. Reuses the photo viewer's overlay mechanics
+   (body scroll lock, Esc, close button). */
+var fsMap=null;
+function openMapViewer(r){
+  var ov=$('map-viewer'); if(!ov || !window.L) return;
+  ov.hidden=false; document.body.style.overflow='hidden';
+  $('map-viewer-title').textContent=r.name;
+  var el=$('map-viewer-map'); el.innerHTML='';
+  if(fsMap){ try{ fsMap.remove(); }catch(e){} fsMap=null; }
+  fsMap=L.map(el, {scrollWheelZoom:true}).setView([r.latitude, r.longitude], 15);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'\u00a9 OpenStreetMap contributors'}).addTo(fsMap);
+  L.marker([r.latitude, r.longitude]).addTo(fsMap).bindPopup(esc(r.name));
+  setTimeout(function(){ if(fsMap) fsMap.invalidateSize(); }, 80);
+}
+function closeMapViewer(){
+  var ov=$('map-viewer'); if(!ov || ov.hidden) return;
+  ov.hidden=true; document.body.style.overflow='';
+  if(fsMap){ try{ fsMap.remove(); }catch(e){} fsMap=null; }
 }
 function showDetail(slug){
   var r=bySlug[slug];
@@ -1239,6 +1281,8 @@ function openViewer(){
 function closeViewer(){ viewer.hidden=true; document.body.style.overflow=''; }
 $('detail-photo-btn').addEventListener('click', openViewer);
 $('viewer-close').addEventListener('click', closeViewer);
+$('map-viewer-close').addEventListener('click', closeMapViewer);
+$('map-viewer').addEventListener('click', function(e){ if(e.target===$('map-viewer')) closeMapViewer(); });
 $('viewer-prev').addEventListener('click', function(){ viewerShow(currentPhotoIdx-1); });
 $('viewer-next').addEventListener('click', function(){ viewerShow(currentPhotoIdx+1); });
 viewer.addEventListener('click', function(e){ if(e.target===viewer) closeViewer(); });
@@ -1265,6 +1309,8 @@ document.addEventListener('keydown', function(e){
     if(e.key==='ArrowLeft'){ viewerShow(currentPhotoIdx-1); return; }
   }
   if(e.key!=='Escape') return;
+  var mvEl=$('map-viewer');
+  if(mvEl && !mvEl.hidden){ closeMapViewer(); return; }
   if(!viewer.hidden) closeViewer();
   else if(currentDetail) goBack();
 });
