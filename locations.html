@@ -995,6 +995,21 @@ function setDetailPhoto(idx){
 function showDetail(slug){
   var r=bySlug[slug];
   if(!r){ if(dataReady) showList(false); return; }
+  /* Long description on demand (Dave bug report, Nov 28, 2026): the
+     background sweep that merges long descriptions can take seconds on a
+     phone, and a detail opened before it lands showed only the short
+     description — the reader's "detail pages show the short text" bug.
+     Fetch this record's long text directly (one row, fast) and re-render
+     when it arrives. */
+  if(!r.long_description && !r._longTried){
+    r._longTried=true;
+    fetchJSON(BASE+'locations?select=long_description&id=eq.'+r.id).then(function(one){
+      if(one && one[0] && one[0].long_description){
+        r.long_description=one[0].long_description;
+        if(currentDetail===slug) showDetail(slug);
+      }
+    }).catch(function(){});
+  }
   currentDetail=slug;
   listView.style.display='none'; detailView.hidden=false;
   $('detail-loading').hidden=true; $('detail-body').hidden=false;
