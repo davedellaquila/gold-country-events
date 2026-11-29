@@ -109,6 +109,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
 .card[data-cat="winery"]{border-top-color:var(--rust)}
 .card[data-cat="food"]{border-top-color:var(--gold)}
 .card[data-cat="sight"]{border-top-color:var(--ink)}
+.card[data-cat="road"]{border-top-color:#46698a}
 .card.hash-highlight{outline:3px solid var(--gold);outline-offset:3px;box-shadow:0 0 0 7px var(--gold-bg),var(--shadow)}
 .photofig{margin:0}
 .photo-btn{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}
@@ -204,7 +205,7 @@ a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thicknes
         <h1>Places of the Gold Country</h1>
       </div>
     </div>
-    <p class="lede">Every place in the database — <strong>historical markers, wineries, diners, distilleries and sights</strong> across the Mother Lode and the Sierra foothills. Every place has its own page; tap a card for the full story, or copy its link to share it.</p>
+    <p class="lede">Every place in the database — <strong>historical markers, wineries, diners, distilleries, sights and great California roads</strong> across the Mother Lode, the Sierra foothills and beyond. Every place has its own page; tap a card for the full story, or copy its link to share it.</p>
     <p class="hero-link">Looking for what's going on? <a href="https://events.fiddletowngazette.com/">Browse the Gold Country events calendar →</a></p>
     <p class="hero-summary"><span class="pill" id="hero-summary">Loading places…</span></p>
   </div>
@@ -283,11 +284,15 @@ function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</
 function normName(s){ return (s||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,' ').trim(); }
 
 /* ---------- categories (client-side derivation; the live table has no category column) ---------- */
+/* Roads (Dave, Nov 29, 2026): the California Roads catalog — category 'road'
+   in the table is authoritative; this slug set is the fallback derivation. */
+var ROAD_SLUGS = {"highway-36-red-bluff-to-fortuna":1,"highway-130-mt-hamilton-road":1,"highway-1-leggett-section":1,"highway-1-north-san-francisco-to-leggett":1,"highway-1-big-sur":1,"highway-25-hollister-to-parkfield":1,"highway-175-hopland-grade":1,"bitterwater-road":1,"highway-26-pioneer-to-mokelumne-hill":1,"pine-flat-road":1,"mosquito-road-placerville":1,"highway-190-sequoia-national-forest":1,"highway-229-rossis-driveway":1,"highway-245-woodlake-to-pinehurst":1,"boyd-road-drum-valley-road":1,"highway-180-kings-canyon":1,"hudson-ranch-road-cerro-noroeste":1,"lonoak-road-king-city":1,"peachy-canyon-adelaida-loop":1,"black-mountain-road-pozo":1,"highway-155-woody-to-lake-isabella":1,"gold-lakes-highway":1,"highway-49-little-dragon":1,"highway-49-nevada-city-to-downieville":1,"highway-4-ebbetts-pass":1,"highway-89-monitor-pass":1,"highway-108-sonora-pass":1,"skaggs-springs-road":1,"sherman-pass-nine-mile-canyon":1,"jesus-maria-road":1};
 var WINERY_NAMES = {'lusso della terra':1, 'chateau davell':1, 'home of the zin man':1, 'cantiga wineworks':1, 'wine tree farm':1, 'wine tree farm — amador city store':1};
 /* Eateries whose names carry no food signal at all (chains and proper names) —
    classified food by slug so they never land in Sights & viewpoints. */
 var FOOD_SLUGS = {'big-a-root-beer':1, 'covers-apple-ranch':1, 'grounds':1, 'la-hacienda-de-los-velardes':1, 'local-press':1, 'louie-olivers':1, 'mcdonalds':1, 'starbucks':1, 'subway':1, 'plate-88':1, 'seven-sisters':1, 'the-armory':1, 'the-green-room-social-club':1, 'the-kilted-viking':1, 'the-parlor':1, 'the-service-station':1, 'the-standard-pour':1};
 function categoryOf(r){
+  if(ROAD_SLUGS[r.slug]) return 'road';
   var host = '';
   try{ host = r.website_url ? new URL(r.website_url).hostname.replace(/^www\./,'') : ''; }catch(e){}
   if(host === 'hmdb.org') return 'marker';
@@ -320,10 +325,11 @@ var CATS = [
   {id:'steakhouse', label:'Steakhouse'},
   {id:'other', label:'Other'},
   {id:'sight', label:'Sights & viewpoints'},
+  {id:'road',  label:'Roads'},
   {id:'overlooks', label:'Scenic overlooks'},
   {id:'pullouts', label:'Marked pullouts'}
 ];
-var CAT_LABEL = {marker:'Historical marker', winery:'Winery & vineyard', food:'Food, drink & stays', sight:'Sights & viewpoints'};
+var CAT_LABEL = {marker:'Historical marker', winery:'Winery & vineyard', food:'Food, drink & stays', sight:'Sights & viewpoints', road:'Road'};
 var TAGS = {
   burger: {"ikedas":1,"friar-tucks":1,"wise-villa-winery":1,"old-town-grill":1,"shoestring":1,"88-giant-burgers-to-go":1,"kennedys-pioneer-burger":1,"mel-and-fayes-diner":1,"sizemores-country-store":1,"cavanas-pub-and-grub":1,"marlene-and-glens-diner":1,"helwig-winery":1,"villa-toscano-winery-bistro":1,"the-end-of-nowhere":1,"websters-country-burger-drive-in":1,"frosty":1,"ironstone-vineyards":1,"diamondback-grill":1,"jamestown-frosty":1,"lake-alpine-lodge":1,"walker-burger":1,"bootleggers-old-town-tavern":1,"south-pine-cafe":1,"giant-burger-arnold":1,"rojos-tavern":1,"sno-flake-drive-in":1,"tahoe-bros-charbroiled-burgers":1,"cold-water-brewery-and-grill":1,"california-burger-company":1,"cutthroat-tavern":1,"buena-vista-store":1,"acorn-ridge-casino-stonecreek-kitchen":1,"angies-place":1,"patio-drive-in":1,"crazy-eddies-panini-grill":1,"gooneys-bar-and-grill":1,"murphys-pourhouse":1,"cooks-station":1,"hams-station-cafe":1,"the-lube-room-saloon":1,"lucky-beaver-bar-and-burger":1,"burger-lounge":1,"berts-caf\u00e9":1,"flight-deck-grill-and-golf-club":1,"gibsons-roadhouse-cafe":1,"sierra-house-pub-and-eatery":1},
   pizza: {"gold-dust-pizza":1,"round-table-pizza-jackson":1,"rays-take-and-bake-pizza-jackson":1,"rays-take-and-bake-pizza-pioneer":1,"pine-grove-pizza":1,"paisanos-pizzeria":1,"crush-pizzeria":1,"moonrise-pizza":1,"mikes-pizza":1,"round-table-pizza-angels-camp":1,"murphys-pizza-co":1,"pizza-factory-arnold":1,"rolling-dough-pizza":1,"casa-piedra-pizzeria":1,"round-table-pizza-valley-springs":1,"firewood":1,"st-charles-saloon":1,"round-table-pizza-placerville":1,"pizza-factory-placerville":1,"bene-ristorante-italiano":1,"spankys-pizza":1,"pizza-plus-placerville":1,"indian-pizza-and-bar":1,"pizza-norcia":1,"wallys-pizza-bar":1,"pizza-factory-cameron-park":1,"base-camp-pizza-co":1,"lake-tahoe-pizza-company":1,"slice-of-sierra-pizza":1,"round-table-pizza-south-lake-tahoe":1,"blue-dog-pizza-midtown":1,"blue-dog-pizza-stateline":1,"old-town-pizza-auburn":1,"coyote-pizzeria":1,"round-table-pizza-auburn":1,"main-street-pizza-colfax":1,"il-pizzaiolo":1,"lamppost-pizza":1,"tuscany-gardens-pizzeria":1,"bicycle-thief":1,"round-table-pizza-grass-valley":1,"miner-moes-pizza":1,"three-forks-bakery-and-brewing":1,"the-pizza-joint":1,"mikes-pizza-of-sonora":1,"round-table-pizza-sonora":1,"pizza-factory-twain-harte":1,"pizza-plus-jamestown":1,"formaggio-pizza-express":1,"sierra-taphouse-and-pizza":1,"emberz":1,"pizza-factory-mariposa":1,"mariposa-take-n-bake-pizza":1,"the-grove-house":1},
@@ -605,7 +611,7 @@ function facetTowns(){
   return counts;
 }
 function renderPills(){
-  var counts={all:0, marker:0, winery:0, food:0, sight:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, other:0, overlooks:0, pullouts:0};
+  var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, other:0, overlooks:0, pullouts:0};
   rows.forEach(function(r){ if(state.hideVisited && visited[r.slug]) return; counts.all++; counts[r._cat]++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
   var html='';
   CATS.forEach(function(c){
@@ -831,7 +837,7 @@ function renderDetailInfo(r){
   }
   if(r.website_url){
     var label=r.website_url; try{ label=new URL(r.website_url).hostname.replace(/^www\./,''); }catch(e){}
-    var what = r._cat==='marker' ? 'Marker record at HMdb' : 'Visit website';
+    var what = r._cat==='marker' ? 'Marker record at HMdb' : (r._cat==='road' ? 'Source: Tim Mayhew / Pashnit on Facebook' : 'Visit website');
     rowsHtml+=infoRow('Website','<a href="'+esc(r.website_url)+'" target="_blank" rel="noopener">'+esc(label)+'</a><span class="info-sub">'+what+'</span>');
   }
   var area=[r.city, r.region].filter(Boolean).join(' · ');
@@ -1205,7 +1211,7 @@ loadLocations().then(function(all){
   rows.forEach(function(r){
     /* The locations.category column (added + backfilled Nov 24, 2026) is authoritative;
        categoryOf() remains only as the fallback for a row that arrives without one. */
-    r._cat=(r.category==='marker'||r.category==='winery'||r.category==='food'||r.category==='sight') ? r.category : categoryOf(r); bySlug[r.slug]=r;
+    r._cat=(r.category==='marker'||r.category==='winery'||r.category==='food'||r.category==='sight'||r.category==='road') ? r.category : categoryOf(r); bySlug[r.slug]=r;
     r._nn=normName(r.name);
     r._hay=normName([r.name,r.city,r.region,r.address,r.short_description].join(' '));
   });
