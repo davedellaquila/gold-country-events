@@ -762,7 +762,26 @@ function onFilterScroll(){
     var c = document.getElementById('controls'); if(!c) return;
     var y = window.scrollY || 0, collapsed = c.classList.contains('collapsed');
     if(y < 40){ fsManualOpen = false; c.classList.remove('opensticky'); if(collapsed) setFiltersCollapsed(false); }
-    else if(!collapsed && !fsManualOpen && y > 160) setFiltersCollapsed(true);
+    else if(!collapsed && !fsManualOpen){
+      if(window.getComputedStyle(c).position === 'sticky'){
+        if(y > 160) setFiltersCollapsed(true);
+      } else if(c.getBoundingClientRect().bottom <= 1){
+        /* Phone layout (Dave bug report, Nov 29, 2026): the expanded controls
+           are position:static and around 1,000px tall, so the old y>160
+           trigger folded the block away while the reader was still scrolling
+           through it to reach the Towns pills — and switching a partially
+           scrolled static block to sticky mid-animation yanked the first
+           card to the top of the screen. On the static layout, collapse only
+           once the whole block has scrolled past, instantly and with scroll
+           compensation, so the content under the reader's eyes never moves. */
+        var h0 = c.offsetHeight;
+        finishFsState(true);
+        var sumEl = document.getElementById('filtersum');
+        if(sumEl) sumEl.setAttribute('aria-expanded', 'false');
+        renderFilterSummary();
+        window.scrollTo(0, Math.max(0, y - (h0 - c.offsetHeight)));
+      }
+    }
     else if(!collapsed && fsManualOpen){
       if(Date.now() - fsExpandAt < 900) fsExpandY = y; /* expansion still settling (anchoring) — track the baseline, never re-collapse yet */
       else if(y > fsExpandY + 240){ fsManualOpen = false; setFiltersCollapsed(true); }
