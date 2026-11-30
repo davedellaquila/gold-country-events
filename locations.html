@@ -1445,7 +1445,12 @@ if(detailVisitedBtn){ detailVisitedBtn.addEventListener('click', function(){
   detailVisitedBtn.textContent= isV? '✓ Visited — tap to undo' : 'Mark as visited';
 }); }
 moreBtn.addEventListener('click', function(){ state.shown+=PAGE; renderGrid(false); });
-window.addEventListener('resize', (function(){ var t; return function(){ clearTimeout(t); t=setTimeout(function(){ if(dataReady && !currentDetail) renderGrid(false); }, 250); }; })());
+/* Resize re-render only on WIDTH change (rotation / window resize). Height-only resizes are the
+   iOS URL bar collapsing/expanding during scroll — re-rendering there destroys and recreates every
+   card <img>, which flashes on screen (Dave's bug report, Nov 29, 2026; standalone mode never resizes,
+   which is why it never flashed there). */
+var lastWinW=window.innerWidth;
+window.addEventListener('resize', (function(){ var t; return function(){ clearTimeout(t); t=setTimeout(function(){ if(window.innerWidth===lastWinW) return; lastWinW=window.innerWidth; if(dataReady && !currentDetail) renderGrid(false); }, 250); }; })());
 
 
 /* ---------- pull-to-refresh (Dave, Nov 29, 2026) ---------- */
