@@ -219,6 +219,14 @@ footer{font-family:Inter,sans-serif;font-size:12.5px;color:var(--muted);margin-t
 .detail-loading{font-family:Inter,sans-serif;color:var(--muted);padding:40px 0;font-size:15px}
 .detail-bottom{margin-top:26px}
 a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--muted)}
+
+.ovmap-wrap{margin:34px 0 6px}
+.ovmap-h{font-size:22px;margin:0 0 2px}
+.ovmap-cap{color:var(--muted);font-size:13.5px;margin:0 0 10px;font-family:Inter,system-ui,sans-serif}
+.ovmap{height:440px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+@media (max-width:760px){.ovmap{height:380px}}
+.ovmap .leaflet-popup-content{font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45}
+.ovmap .leaflet-popup-content a{font-weight:700}
 </style>
 </head>
 <body>
@@ -249,6 +257,11 @@ a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thicknes
   </div>
   <div class="grid" id="grid"><p class="empty" id="loading">Loading places…</p></div>
   <div class="morewrap"><button class="more-btn hidden" id="more" type="button">Show more places</button></div>
+  <section class="ovmap-wrap" id="ovmap-wrap" aria-label="Map of the places in the current view">
+    <h2 class="ovmap-h">Map of these places</h2>
+    <p class="ovmap-cap" id="ovmap-cap">The map loads as you scroll to it.</p>
+    <div class="ovmap" id="ovmap"></div>
+  </section>
   <footer>Places are drawn live from the Gold Country events database — the same records the Fiddletown Gazette prints from. Marker texts and photos come from the Historical Marker Database (HMdb) unless credited otherwise. <a href="https://events.fiddletowngazette.com/">Events calendar →</a></footer>
 </div>
 
@@ -1031,6 +1044,7 @@ function scrollToResults(){
 function renderGrid(reset){
   if(!dataReady) return;
   var list=filtered();
+  syncOverviewMap(list);
   var total=rows.length;
   var markers=rows.filter(function(r){return r._cat==='marker';}).length;
   var photos=rows.filter(function(r){return r.photo_url;}).length;
@@ -1131,6 +1145,60 @@ function setDetailPhoto(idx){
    construction — Leaflet loads only when a pinned detail opens, one map
    at a time, torn down on exit. Pinless records show no map at all. The
    map-app pills stay for directions; this map is for seeing the spot. */
+/* ---------- overview map: pins for the currently filtered set ----------
+   Dave, Nov 29, 2026: a map at the bottom of the page showing every place
+   in the current filtered view, updating live with the filters. Canvas-
+   rendered circle markers keep the full set smooth on a phone; the map
+   lazy-initializes when it approaches the viewport; only records with
+   verified coordinates get pins — pinless places are counted in the
+   caption, never placed. */
+var ovMap=null, ovLayer=null, ovPending=null, ovSig=null, ovInitStarted=false;
+function syncOverviewMap(list){
+  var pinned=0, sig=[];
+  list.forEach(function(r){ if(r.latitude!=null && r.longitude!=null){ pinned++; sig.push(r.slug); } });
+  var cap=$('ovmap-cap');
+  if(cap){
+    var unpinned=list.length-pinned;
+    cap.textContent = pinned + ' of ' + list.length + (list.length===1 ? ' place' : ' places') + ' in the current view ' + (pinned===1 ? 'has a map pin' : 'have map pins') + (unpinned ? ' \u2014 ' + unpinned + (unpinned===1 ? ' has' : ' have') + ' no verified coordinates yet.' : '.');
+  }
+  ovPending=list;
+  var s2=sig.join(',');
+  if(ovMap && s2!==ovSig){ ovSig=s2; paintOverviewMap(); }
+}
+function initOverviewMap(){
+  if(ovInitStarted) return; ovInitStarted=true;
+  loadLeaflet().then(function(){
+    ovMap=L.map('ovmap', {scrollWheelZoom:false, renderer:L.canvas()}).setView([38.55,-120.85], 8);
+    window.__ovMap=ovMap;
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(ovMap);
+    ovLayer=L.layerGroup().addTo(ovMap);
+    paintOverviewMap();
+    setTimeout(function(){ if(ovMap) ovMap.invalidateSize(); }, 80);
+  }).catch(function(){ var cap=$('ovmap-cap'); if(cap) cap.textContent='The map could not be loaded \u2014 the list above is complete.'; });
+}
+function paintOverviewMap(){
+  if(!ovMap || !ovLayer || !ovPending) return;
+  ovLayer.clearLayers();
+  var pts=[];
+  ovPending.forEach(function(r){
+    if(r.latitude==null || r.longitude==null) return;
+    var ll=[r.latitude, r.longitude]; pts.push(ll);
+    var m=L.circleMarker(ll, {radius:6, weight:2, color:'#ffffff', fillColor:'#9c3d1e', fillOpacity:.92});
+    m.bindPopup('<b>'+esc(r.name)+'</b>'+(r.city ? '<br>'+esc(r.city) : '')+'<br><a href="#/place/'+encodeURIComponent(r.slug)+'">View details &rarr;</a>');
+    m.addTo(ovLayer);
+  });
+  window.__ovPins=pts.length;
+  if(pts.length===1) ovMap.setView(pts[0], 13, {animate:false});
+  else if(pts.length>1) ovMap.fitBounds(L.latLngBounds(pts), {padding:[26,26], maxZoom:14, animate:false});
+}
+(function(){
+  var w=$('ovmap-wrap'); if(!w) return;
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){ if(es[0].isIntersecting){ initOverviewMap(); io.disconnect(); } }, {rootMargin:'500px'});
+    io.observe(w);
+  } else initOverviewMap();
+})();
+
 var detailMap=null, leafletLoading=null;
 function loadLeaflet(){
   if(window.L) return Promise.resolve();
