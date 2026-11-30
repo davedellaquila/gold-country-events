@@ -227,6 +227,8 @@ a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thicknes
 @media (max-width:760px){.ovmap{height:380px}}
 .ovmap .leaflet-popup-content{font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45}
 .ovmap .leaflet-popup-content a{font-weight:700}
+
+html{overscroll-behavior-y:none}
 </style>
 </head>
 <body>
@@ -1453,37 +1455,50 @@ var lastWinW=window.innerWidth;
 window.addEventListener('resize', (function(){ var t; return function(){ clearTimeout(t); t=setTimeout(function(){ if(window.innerWidth===lastWinW) return; lastWinW=window.innerWidth; if(dataReady && !currentDetail) renderGrid(false); }, 250); }; })());
 
 
-/* ---------- pull-to-refresh (Dave, Nov 29, 2026) ---------- */
+/* ---------- pull-to-refresh (Dave, Nov 29, 2026; v2 hardened Nov 29 evening) ----------
+   v1 lost the gesture on real iOS: bubble-phase document listeners let WebKit claim the
+   pull for its own overscroll — early moves arrive sub-threshold, then the sequence is
+   cut (touchcancel) before the pull ever arms, and v1 had no touchcancel reset. v2:
+   window-level CAPTURE listeners (the earliest main-thread hook, so preventDefault lands
+   before the scroller commits), per-touch tracking, a touchcancel reset, and mid-gesture
+   re-arming when a touch that began during momentum reaches the top still moving down.
+   Guards unchanged: never while busy, in detail view, or with a viewer/lightbox open;
+   a refresh only re-fetches and re-ingests, so filters/search/visited are preserved. */
 (function(){
-  var ptr=$('ptr'), label=$('ptr-label'), startY=null, pulling=false, busy=false, THRESH=72;
+  var ptr=$('ptr'), label=$('ptr-label'), startY=null, pulling=false, busy=false, THRESH=72, touchId=null;
   function atTop(){ return (window.scrollY||document.documentElement.scrollTop||0)<=0; }
   function canPull(){ return !busy && dataReady && !currentDetail && viewer.hidden; }
   function hide(){ ptr.classList.remove('show'); ptr.style.transform=''; }
-  document.addEventListener('touchstart', function(e){
-    if(!canPull() || !atTop()){ startY=null; pulling=false; return; }
-    startY=e.touches[0].clientY; pulling=true; ptr._ready=false;
-  }, {passive:true});
-  document.addEventListener('touchmove', function(e){
-    if(!pulling || startY===null) return;
-    var dy=e.touches[0].clientY-startY;
-    if(dy<=0 || !atTop()){ hide(); return; }
+  function reset(){ pulling=false; startY=null; touchId=null; ptr._ready=false; if(!busy) hide(); }
+  window.addEventListener('touchstart', function(e){
+    if(touchId!==null || !canPull() || !atTop()) return;
+    var t=e.changedTouches[0]; touchId=t.identifier; startY=t.clientY; pulling=true; ptr._ready=false;
+  }, {passive:true, capture:true});
+  window.addEventListener('touchmove', function(e){
+    if(!pulling || touchId===null) return;
+    var t=null, i; for(i=0;i<e.changedTouches.length;i++){ if(e.changedTouches[i].identifier===touchId) t=e.changedTouches[i]; }
+    if(!t) return;
+    if(!atTop()){ startY=t.clientY; hide(); return; }
+    var dy=t.clientY-startY;
+    if(dy<=0){ hide(); return; }
     if(e.cancelable) e.preventDefault();
     var d=Math.min(dy,110);
     ptr.style.transform='translate(-50%,'+(d-64)+'px)';
     ptr.classList.add('show');
     ptr._ready = dy>=THRESH;
     label.textContent = ptr._ready ? 'Release to refresh' : 'Pull to refresh';
-  }, {passive:false});
-  document.addEventListener('touchend', function(){
+  }, {passive:false, capture:true});
+  function endTouch(){
     if(!pulling) return;
-    pulling=false;
-    var ready=ptr._ready; ptr._ready=false; startY=null;
+    var ready=ptr._ready; reset();
     if(!ready || !canPull()){ hide(); return; }
     busy=true;
-    label.textContent='Refreshing…';
+    label.textContent='Refreshing\u2026';
     ptr.classList.add('show'); ptr.style.transform='translate(-50%,0)';
     refreshPlaces().then(function(){ busy=false; hide(); label.textContent='Pull to refresh'; });
-  });
+  }
+  window.addEventListener('touchend', endTouch, {capture:true});
+  window.addEventListener('touchcancel', reset, {capture:true});
 })();
 function refreshPlaces(){
   return loadLocations().then(function(all){ ingestLocations(all); }).catch(function(){});
