@@ -516,7 +516,7 @@
     return out + (tr!=='Time TBA' ? ' · ' + tr : '');
   }
   function relTag(ev){
-    var diff = dayDiff(ev.start, todayLA);
+    var diff = dayDiff(dispDay(ev), todayLA);
     if(diff < 0) return null;
     if(diff === 0){
       if(ev.start_time){ var h=+ev.start_time.split(':')[0]; if(h>=16) return {t:'Tonight', hot:true}; }
@@ -553,6 +553,21 @@
     };
   }
   function isUpcoming(ev){ return ev.end && dayDiff(ev.end, todayLA) >= 0; }
+  /* Display day (Dave staleness report, Nov 29, 2026): a multi-day event
+     already under way presents as TODAY — badge, card date line, day
+     groups, rel tag and the upcoming sort all key on the first day of the
+     event that is today or later, so a Nov 28–29 market reads as a
+     Nov 29 event on Nov 29 instead of wearing yesterday's date. The
+     inclusion rule itself was already right (end-date based, Pacific). */
+  function dispDay(ev){
+    if(ev.start && ev.end && dayDiff(ev.start, todayLA) < 0 && dayDiff(ev.end, todayLA) >= 0) return todayLA;
+    return ev.start;
+  }
+  function cardDate(ev){
+    var dd = dispDay(ev), out = fmtDay(dd);
+    if(ev.end && dayDiff(ev.end, dd) > 0) out += ' – ' + fmtDay(ev.end);
+    return out;
+  }
   function passesWhen(ev){
     if(state.when==='upcoming') return isUpcoming(ev);
     if(state.when==='past') return !isUpcoming(ev);
@@ -626,7 +641,7 @@
   function filtered(){
     var out = facetRows(null);
     if(state.when==='past') out.sort(function(a,b){ return (b.start - a.start) || dayOrder(a, b); });
-    else out.sort(function(a,b){ return (a.start - b.start) || dayOrder(a, b); });
+    else out.sort(function(a,b){ return (dispDay(a) - dispDay(b)) || dayOrder(a, b); });
     return out;
   }
   function anyFilter(){ return !!(state.q || state.town || state.host || state.when!=='upcoming' || state.savedOnly); }
@@ -645,12 +660,12 @@
       : '<div class="noimg">'+ICON_CAL+'<span>'+esc(ev.town||'Gold Country')+'</span></div>';
     return '<button type="button" class="card" data-i="'+i+'" aria-label="'+esc(ev.name)+'">'
       + '<span class="card-media">'+media
-      + '<span class="datebadge"><span class="dow">'+DOWS[ev.start.getDay()]+'</span><span class="dnum">'+ev.start.getDate()+'</span></span>'
+      + '<span class="datebadge"><span class="dow">'+DOWS[dispDay(ev).getDay()]+'</span><span class="dnum">'+dispDay(ev).getDate()+'</span></span>'
       + (rel ? '<span class="reltag'+(rel.hot?'':' soon')+'">'+esc(rel.t)+'</span>' : '')
       + starHTML(ev, false)
       + '</span>'
       + '<span class="card-body"><h3>'+esc(ev.name)+'</h3>'
-      + '<span class="meta">'+ICON_CLK+'<span>'+esc(fmtDay(ev.start))+' · '+esc(timeRange(ev))+'</span></span>'
+      + '<span class="meta">'+ICON_CLK+'<span>'+esc(cardDate(ev))+' · '+esc(timeRange(ev))+'</span></span>'
       + (ev.location ? '<span class="meta">'+ICON_PIN+'<span>'+esc(ev.location)+'</span></span>' : '')
       + (ev.desc ? '<span class="desc">'+esc(ev.desc)+'</span>' : '')
       + '<span class="card-foot">'
@@ -701,11 +716,11 @@
     } else {
       var html = '', lastKey = '';
       slice.forEach(function(ev){
-        var key = ev.start.toDateString();
+        var key = dispDay(ev).toDateString();
         if(key !== lastKey){
           if(lastKey) html += '</div>';
           var rel = relTag(ev);
-          html += '<section class="daygroup"><div class="dayhead"><span class="d">'+esc(fmtDay(ev.start))+'</span>'
+          html += '<section class="daygroup"><div class="dayhead"><span class="d">'+esc(fmtDay(dispDay(ev)))+'</span>'
             + (rel ? '<span class="rel">'+esc(rel.t)+'</span>' : '') + '</div>';
           lastKey = key;
         }
@@ -1031,7 +1046,7 @@
     var ev = lbGroup[lbIdx]; if(!ev) return;
     lbImg.src = ev.image; lbImg.alt = ev.name;
     lbName.textContent = ev.name;
-    lbMeta.textContent = fmtDay(ev.start) + ' · ' + timeRange(ev) + (ev.location ? ' · ' + ev.location : '');
+    lbMeta.textContent = cardDate(ev) + ' · ' + timeRange(ev) + (ev.location ? ' · ' + ev.location : '');
     var multi = lbGroup.length > 1;
     lbPrev.style.display = multi ? '' : 'none';
     lbNext.style.display = multi ? '' : 'none';
