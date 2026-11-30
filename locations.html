@@ -1471,7 +1471,7 @@ window.addEventListener('resize', (function(){ var t; return function(){ clearTi
   function hide(){ ptr.classList.remove('show'); ptr.style.transform=''; }
   function reset(){ pulling=false; startY=null; touchId=null; ptr._ready=false; if(!busy) hide(); }
   window.addEventListener('touchstart', function(e){
-    if(touchId!==null || !canPull() || !atTop()) return;
+    if(touchId!==null || !canPull()) return;
     var t=e.changedTouches[0]; touchId=t.identifier; startY=t.clientY; pulling=true; ptr._ready=false;
   }, {passive:true, capture:true});
   window.addEventListener('touchmove', function(e){
