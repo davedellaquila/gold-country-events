@@ -231,10 +231,10 @@ a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thicknes
    light gray, and sit top-left where the sticky filter summary covers them
    on phones. Ours are 44px, high-contrast, and moved to the bottom-left,
    clear of the summary bar and the attribution. */
-.ovmap .leaflet-control-zoom{border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.28)}
-.ovmap .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;font-size:24px;font-weight:700;background:var(--card);color:var(--ink);border:0}
-.ovmap .leaflet-control-zoom a:hover{background:var(--line)}
-.ovmap .leaflet-control-zoom a+a{border-top:1px solid var(--line)}
+#ovmap .leaflet-control-zoom{border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+#ovmap .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;font-size:24px;font-weight:700;background:var(--card);color:var(--ink);border:0}
+#ovmap .leaflet-control-zoom a:hover{background:var(--line)}
+#ovmap .leaflet-control-zoom a+a{border-top:1px solid var(--line)}
 
 html{overscroll-behavior-y:none}
 </style>
@@ -1625,7 +1625,7 @@ loadLocations().then(ingestLocations).catch(bootLoadError);
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061336';
+var BUILD = '202612061337';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
