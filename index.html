@@ -778,6 +778,19 @@ html{overscroll-behavior-y:none}
      scrolling back to the top restores them. State is never touched. */
   var WHEN_LABELS = {upcoming: 'Upcoming', next7: 'Next 7 days', next30: 'Next 30 days', all: 'All dates', past: 'Past events'};
   var fsManualOpen = false, fsExpandY = 0, fsExpandAt = 0, fsTicking = false;
+/* Collapse only on the reader's OWN scrolling (Dave, Dec 6, 2026): a pill
+   tap, its re-render, and the programmatic scroll to the results must never
+   collapse the block. Genuine scroll gestures (touch drag, wheel, scroll
+   keys, mouse press) stamp fsUserScrollAt; scrollToResults stamps a
+   suppression window over its own scroll. The scroll handler collapses
+   only when a recent gesture exists outside the suppression window. */
+var fsUserScrollAt = 0, fsProgScrollUntil = 0;
+function fsMarkUserScroll(){ fsUserScrollAt = Date.now(); }
+window.addEventListener('touchmove', fsMarkUserScroll, {passive: true});
+window.addEventListener('wheel', fsMarkUserScroll, {passive: true});
+window.addEventListener('mousedown', fsMarkUserScroll, true);
+window.addEventListener('keydown', function(e){ if(e.key === ' ' || e.key.indexOf('Arrow') === 0 || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'End' || e.key === 'Home') fsMarkUserScroll(); });
+function fsCollapseAllowed(){ var n = Date.now(); return n - fsUserScrollAt < 2500 && n > fsProgScrollUntil; }
   function activeFilterCount(){
     var n = 0;
     if(state.q) n++;
@@ -862,8 +875,8 @@ html{overscroll-behavior-y:none}
       if(y < 40){ fsManualOpen = false; var tb2 = $('toolbar'); if(tb2) tb2.classList.remove('opensticky'); if(collapsed) setFiltersCollapsed(false); }
       else if(!collapsed && !fsManualOpen){
         if(window.getComputedStyle(tb).position === 'sticky'){
-          if(y > 160) setFiltersCollapsed(true);
-        } else if(tb.getBoundingClientRect().bottom <= 1){
+          if(y > 160 && fsCollapseAllowed()) setFiltersCollapsed(true);
+        } else if(tb.getBoundingClientRect().bottom <= 1 && fsCollapseAllowed()){
           /* Phone layout (Dave, Nov 29, 2026 — same fix as the Places pages,
              Gold commit 133ad75): the expanded toolbar is position:static on
              phones and 925px tall, with the town chips ~1,000px down the
@@ -883,7 +896,7 @@ html{overscroll-behavior-y:none}
       }
       else if(!collapsed && fsManualOpen){
         if(Date.now() - fsExpandAt < 900) fsExpandY = y; /* expansion still settling (anchoring) — track the baseline, never re-collapse yet */
-        else if(y > fsExpandY + 240){ fsManualOpen = false; setFiltersCollapsed(true); }
+        else if(y > fsExpandY + 240 && fsCollapseAllowed()){ fsManualOpen = false; setFiltersCollapsed(true); }
       }
     });
   }
@@ -1178,17 +1191,17 @@ html{overscroll-behavior-y:none}
   }
   function scrollToResults(){
     var tb = $('toolbar');
-    /* Filter-change reset (Dave, Nov 27, 2026): a filter change lands the
-       reader on the FIRST item of the new result set, directly under the
-       collapsed sticky filter row — settle the collapse instantly, then
-       measure and scroll once the settled layout is in place. Search typing
-       and the search clear button deliberately never call this. */
-    if(tb && (window.scrollY||0) > 40 && !tb.classList.contains('collapsed')){
-      fsManualOpen = false;
-      finishFsState(true);
-      var sum = $('filtersum'); if(sum) sum.setAttribute('aria-expanded','false');
-      renderFilterSummary();
-    }
+    /* Filter-change reset (Dave, Nov 27, 2026; collapse behavior superseded
+       Dec 6, 2026): a filter change lands the reader on the FIRST item of
+       the new result set, measured against the filter block AS IT IS — a
+       selection never collapses it (Dave, Dec 6, 2026: collapse answers
+       only to the reader's own scrolling). Search typing and the search
+       clear button deliberately never call this. */
+    /* Dec 6, 2026 (Dave): a selection leaves the filter block exactly as
+       it is — no forced collapse here. The scroll below is programmatic,
+       so it runs inside a suppression window that keeps the scroll handler
+       from mistaking it for the reader's own scrolling. */
+    fsProgScrollUntil = Date.now() + 1200;
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
       var main = $('results'); if(!main) return;
       var sticky = tb && window.getComputedStyle(tb).position==='sticky';
@@ -1348,7 +1361,7 @@ html{overscroll-behavior-y:none}
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061325';
+var BUILD = '202612061333';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

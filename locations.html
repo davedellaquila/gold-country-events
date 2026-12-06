@@ -728,6 +728,19 @@ function renderPills(){
    shows what's active; tapping it expands the full filters in place;
    scrolling back to the top restores them. State is never touched. */
 var fsManualOpen = false, fsExpandY = 0, fsExpandAt = 0, fsTicking = false;
+/* Collapse only on the reader's OWN scrolling (Dave, Dec 6, 2026): a pill
+   tap, its re-render, and the programmatic scroll to the results must never
+   collapse the block. Genuine scroll gestures (touch drag, wheel, scroll
+   keys, mouse press) stamp fsUserScrollAt; scrollToResults stamps a
+   suppression window over its own scroll. The scroll handler collapses
+   only when a recent gesture exists outside the suppression window. */
+var fsUserScrollAt = 0, fsProgScrollUntil = 0;
+function fsMarkUserScroll(){ fsUserScrollAt = Date.now(); }
+window.addEventListener('touchmove', fsMarkUserScroll, {passive: true});
+window.addEventListener('wheel', fsMarkUserScroll, {passive: true});
+window.addEventListener('mousedown', fsMarkUserScroll, true);
+window.addEventListener('keydown', function(e){ if(e.key === ' ' || e.key.indexOf('Arrow') === 0 || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'End' || e.key === 'Home') fsMarkUserScroll(); });
+function fsCollapseAllowed(){ var n = Date.now(); return n - fsUserScrollAt < 2500 && n > fsProgScrollUntil; }
 function catLabel(){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===state.cat) return CATS[i].label; return 'All places'; }
 function activeFilterCount(){
   var n = 0;
@@ -813,8 +826,8 @@ function onFilterScroll(){
     if(y < 40){ fsManualOpen = false; c.classList.remove('opensticky'); if(collapsed) setFiltersCollapsed(false); }
     else if(!collapsed && !fsManualOpen){
       if(window.getComputedStyle(c).position === 'sticky'){
-        if(y > 160) setFiltersCollapsed(true);
-      } else if(c.getBoundingClientRect().bottom <= 1){
+        if(y > 160 && fsCollapseAllowed()) setFiltersCollapsed(true);
+      } else if(c.getBoundingClientRect().bottom <= 1 && fsCollapseAllowed()){
         /* Phone layout (Dave bug report, Nov 29, 2026): the expanded controls
            are position:static and around 1,000px tall, so the old y>160
            trigger folded the block away while the reader was still scrolling
@@ -833,7 +846,7 @@ function onFilterScroll(){
     }
     else if(!collapsed && fsManualOpen){
       if(Date.now() - fsExpandAt < 900) fsExpandY = y; /* expansion still settling (anchoring) — track the baseline, never re-collapse yet */
-      else if(y > fsExpandY + 240){ fsManualOpen = false; setFiltersCollapsed(true); }
+      else if(y > fsExpandY + 240 && fsCollapseAllowed()){ fsManualOpen = false; setFiltersCollapsed(true); }
     }
   });
 }
@@ -1054,22 +1067,17 @@ function cardHTML(r){
 }
 function scrollToResults(){
   var controls=document.getElementById('controls');
-  /* Filter-change reset (Dave, Nov 27, 2026): a pill change lands the reader
-     on the FIRST item of the new result set, directly under the collapsed
-     sticky filter row. The previous version measured against the expanded
-     filter block and let the layout shift afterwards (collapse animation /
-     scroll anchoring), which left the first card a full screen below the
-     fold — the reader's "scroll position is unchanged" bug. So: end any
-     manual expansion, settle the collapsed state instantly, then measure
-     and scroll once the settled layout is in place. Search typing and the
-     search clear button deliberately never call this (Dave, Nov 24, 2026). */
-  if(controls && (window.scrollY||0) > 40 && !controls.classList.contains('collapsed')){
-    fsManualOpen = false;
-    finishFsState(true);
-    var sum=document.getElementById('filtersum');
-    if(sum) sum.setAttribute('aria-expanded','false');
-    renderFilterSummary();
-  }
+  /* Filter-change reset (Dave, Nov 27, 2026; collapse behavior superseded
+     Dec 6, 2026): a pill change lands the reader on the FIRST item of the
+     new result set, measured against the filter block AS IT IS — a
+     selection never collapses it (Dave, Dec 6, 2026: collapse answers only
+     to the reader's own scrolling). Search typing and the search clear
+     button deliberately never call this (Dave, Nov 24, 2026). */
+  /* Dec 6, 2026 (Dave): a selection leaves the filter block exactly as it
+     is — no forced collapse here. The scroll below is programmatic, so it
+     runs inside a suppression window that keeps the scroll handler from
+     mistaking it for the reader's own scrolling. */
+  fsProgScrollUntil = Date.now() + 1200;
   requestAnimationFrame(function(){ requestAnimationFrame(function(){
     var sticky=controls && window.getComputedStyle(controls).position==='sticky';
     var offset=sticky ? controls.getBoundingClientRect().height : 0;
@@ -1608,7 +1616,7 @@ loadLocations().then(ingestLocations).catch(bootLoadError);
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061328';
+var BUILD = '202612061333';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
