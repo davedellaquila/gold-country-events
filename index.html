@@ -778,6 +778,7 @@ html{overscroll-behavior-y:none}
      scrolling back to the top restores them. State is never touched. */
   var WHEN_LABELS = {upcoming: 'Upcoming', next7: 'Next 7 days', next30: 'Next 30 days', all: 'All dates', past: 'Past events'};
   var fsManualOpen = false, fsExpandY = 0, fsExpandAt = 0, fsTicking = false;
+  var fsLastY = 0, fsHomeBottom = 0;
 /* Collapse only on the reader's OWN scrolling (Dave, Dec 6, 2026): a pill
    tap, its re-render, and the programmatic scroll to the results must never
    collapse the block. Genuine scroll gestures (touch, wheel, scroll
@@ -870,6 +871,11 @@ function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScro
     tb.addEventListener('transitionend', h);
     setTimeout(done, 450);
   }
+  function fsInstantExpand(){
+    var tb = $('toolbar'); if(!tb) return;
+    finishFsState(false);
+    var sum = $('filtersum'); if(sum) sum.setAttribute('aria-expanded', 'true');
+  }
   function onFilterScroll(){
     if(fsTicking) return;
     fsTicking = true;
@@ -877,7 +883,25 @@ function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScro
       fsTicking = false;
       var tb = $('toolbar'); if(!tb) return;
       var y = window.scrollY || 0, collapsed = tb.classList.contains('collapsed');
-      if(y < 40){ fsManualOpen = false; var tb2 = $('toolbar'); if(tb2) tb2.classList.remove('opensticky'); if(collapsed) setFiltersCollapsed(false); }
+      var goingUp = y < fsLastY - 4; fsLastY = y;
+      if(y < 40){ fsManualOpen = false; tb.classList.remove('opensticky'); if(collapsed) fsInstantExpand(); fsHomeBottom = tb.offsetTop + tb.offsetHeight; }
+      else if(collapsed && goingUp && fsHomeBottom && y < fsHomeBottom){
+      /* Scrolling back up (Dave, Dec 6, 2026): restore the full block in
+         flow as soon as its home position approaches — instantly, with no
+         height animation (on iOS the animated reveal was deferred until
+         the content above finished painting, so the pills popped in late,
+         after the tiles were drawn) — and compensate the scroll by the
+         growth, so the content in view doesn't jump and the block then
+         scrolls into view naturally with the page. Guarded like a manual
+         opening so it can't re-collapse until the reader scrolls well
+         back down. */
+        var h0 = tb.offsetHeight;
+        fsInstantExpand();
+        var dh = tb.offsetHeight - h0;
+        fsManualOpen = true; fsExpandAt = Date.now();
+        if(dh > 0) window.scrollTo(0, y + dh);
+        fsExpandY = window.scrollY || 0; fsLastY = fsExpandY;
+      }
       else if(!collapsed && !fsManualOpen){
         if(window.getComputedStyle(tb).position === 'sticky'){
           if(y > 160 && fsCollapseAllowed()) setFiltersCollapsed(true);
@@ -906,6 +930,10 @@ function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScro
     });
   }
   window.addEventListener('scroll', onFilterScroll, {passive: true});
+  window.addEventListener('touchmove', onFilterScroll, {passive: true});
+  /* Restore checks also run mid-drag (above): iOS can hold scroll events
+     until momentum ends, which made every scroll-driven restore late. */
+  requestAnimationFrame(function(){ var t0 = $('toolbar'); if(t0 && !t0.classList.contains('collapsed')) fsHomeBottom = t0.offsetTop + t0.offsetHeight; });
   $('filtersum').addEventListener('click', function(){
     fsManualOpen = true;
     fsExpandAt = Date.now();
@@ -1366,7 +1394,7 @@ function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScro
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061434';
+var BUILD = '202612061445';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
