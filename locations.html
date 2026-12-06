@@ -235,6 +235,7 @@ a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thicknes
 #ovmap .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;font-size:24px;font-weight:700;background:var(--card);color:var(--ink);border:0}
 #ovmap .leaflet-control-zoom a:hover{background:var(--line)}
 #ovmap .leaflet-control-zoom a+a{border-top:1px solid var(--line)}
+#ovmap .map-expand-btn{width:44px;height:44px;font-size:20px;border-radius:12px}
 
 html{overscroll-behavior-y:none}
 </style>
@@ -1222,6 +1223,14 @@ function initOverviewMap(){
   loadLeaflet().then(function(){
     ovMap=L.map('ovmap', {scrollWheelZoom:false, renderer:L.canvas()}).setView([38.55,-120.85], 8);
     ovMap.zoomControl.setPosition('bottomleft'); /* Dave, Dec 6, 2026: keep the +/- clear of the sticky filter summary */
+    var OvExpandControl=L.Control.extend({ options:{position:'topright'}, onAdd:function(){
+      var b=document.createElement('button'); b.type='button'; b.className='map-expand-btn';
+      b.textContent='\u26f6'; b.title='Open full-screen map'; b.setAttribute('aria-label','Open full-screen map');
+      L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
+      b.addEventListener('click', openOverviewViewer);
+      return b;
+    }});
+    ovMap.addControl(new OvExpandControl());
     window.__ovMap=ovMap;
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(ovMap);
     ovLayer=L.layerGroup().addTo(ovMap);
@@ -1306,6 +1315,36 @@ function openMapViewer(r){
   L.marker([r.latitude, r.longitude]).addTo(fsMap).bindPopup(esc(r.name));
   setTimeout(function(){ if(fsMap) fsMap.invalidateSize(); }, 80);
 }
+/* Full-screen overview map (Dave, Dec 6, 2026): the expand control on the
+   bottom filtered-set map opens the same pins in the shared full-screen
+   viewer — a second Leaflet instance with wheel zoom on, so closing it
+   returns the bottom map exactly as it was. */
+function openOverviewViewer(){
+  var ov=$('map-viewer'); if(!ov || !window.L || !ovMap) return;
+  ov.hidden=false; document.body.style.overflow='hidden';
+  $('map-viewer-title').textContent='Map of these places';
+  var el=$('map-viewer-map'); el.innerHTML='';
+  if(fsMap){ try{ fsMap.remove(); }catch(e){} fsMap=null; }
+  fsMap=L.map(el, {scrollWheelZoom:true}).setView(ovMap.getCenter(), ovMap.getZoom());
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'\u00a9 OpenStreetMap contributors'}).addTo(fsMap);
+  var pts=[];
+  (ovPending||[]).forEach(function(r){
+    if(r.latitude==null || r.longitude==null) return;
+    var ll=[r.latitude, r.longitude]; pts.push(ll);
+    var m=L.circleMarker(ll, {radius:6, weight:2, color:'#ffffff', fillColor:'#9c3d1e', fillOpacity:.92});
+    m.bindPopup('<b>'+esc(r.name)+'</b>'+(r.city ? '<br>'+esc(r.city) : '')+'<br><a href="#/place/'+encodeURIComponent(r.slug)+'">View details &rarr;</a>');
+    m.addTo(fsMap);
+  });
+  if(pts.length===1) fsMap.setView(pts[0], 13, {animate:false});
+  else if(pts.length>1) fsMap.fitBounds(L.latLngBounds(pts), {padding:[26,26], maxZoom:14, animate:false});
+  setTimeout(function(){ if(fsMap) fsMap.invalidateSize(); }, 80);
+}
+/* A pin popup's "View details" link inside the full-screen viewer routes to
+   the detail page — close the viewer so the detail isn't left under it. */
+$('map-viewer-map').addEventListener('click', function(e){
+  var a=(e.target && e.target.closest) ? e.target.closest('a[href^="#/place/"]') : null;
+  if(a) closeMapViewer();
+});
 function closeMapViewer(){
   var ov=$('map-viewer'); if(!ov || ov.hidden) return;
   ov.hidden=true; document.body.style.overflow='';
@@ -1625,7 +1664,7 @@ loadLocations().then(ingestLocations).catch(bootLoadError);
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061337';
+var BUILD = '202612061339';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
