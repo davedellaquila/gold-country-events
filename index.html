@@ -1336,6 +1336,48 @@ html{overscroll-behavior-y:none}
   }catch(e){}
   load();
   syncStickyTop();
+
+/* Self-update check (Dave, Dec 6, 2026 — inherited behavior on every database
+   page, alongside pull-to-refresh): iOS home-screen apps have no working
+   reload and their cache survives force-quit, so the page checks ITSELF.
+   BUILD is this copy's stamp — bump it on EVERY ship. On load, and again on
+   every return to the foreground, the page fetches its own URL with
+   cache:'no-store', reads the served BUILD, and if it differs, reloads ONCE
+   through a cache-busted ?v= URL (the hash and all on-device state ride
+   along). A session guard makes a second reload for the same stamp
+   impossible; if the copy is somehow still stale after that, a quiet pill
+   offers the refresh by tap. A foreground check that finds a detail view
+   open shows the pill instead of yanking the page. */
+var BUILD = '202612061325';
+(function(){
+  var GUARD = 'gcdb.reloadedFor';
+  function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
+  function bustUrl(v){ return location.pathname + '?v=' + v + location.hash; }
+  function showPill(v){
+    if(document.getElementById('upd-pill')) return;
+    var b = document.createElement('button');
+    b.id = 'upd-pill'; b.type = 'button'; b.textContent = 'New version \u2014 tap to refresh';
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:9999;background:#1d1a16;color:#f7f1e5;border:none;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:600;box-shadow:0 4px 18px rgba(0,0,0,.35);cursor:pointer';
+    b.addEventListener('click', function(){ try{ sessionStorage.setItem(GUARD, v); }catch(e){} location.replace(bustUrl(v)); });
+    document.body.appendChild(b);
+  }
+  function detailOpen(){ return !!sheetSlug; }
+  function check(fromForeground){
+    if(!window.fetch) return;
+    fetch(location.pathname, {cache:'no-store', credentials:'same-origin'}).then(function(r){ return r.text(); }).then(function(html){
+      var v = servedBuild(html);
+      if(!v || v === BUILD) return;
+      var seen = null; try{ seen = sessionStorage.getItem(GUARD); }catch(e){}
+      if(seen === v){ showPill(v); return; }
+      if(fromForeground && detailOpen()){ showPill(v); return; }
+      try{ sessionStorage.setItem(GUARD, v); }catch(e){}
+      location.replace(bustUrl(v));
+    }).catch(function(){});
+  }
+  check(false);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) check(true); });
+  window.addEventListener('pageshow', function(e){ if(e.persisted) check(true); });
+})();
 })();
 </script>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-events"></script>
