@@ -743,17 +743,22 @@ function renderPills(){
 var fsManualOpen = false, fsExpandY = 0, fsExpandAt = 0, fsTicking = false;
 /* Collapse only on the reader's OWN scrolling (Dave, Dec 6, 2026): a pill
    tap, its re-render, and the programmatic scroll to the results must never
-   collapse the block. Genuine scroll gestures (touch drag, wheel, scroll
-   keys, mouse press) stamp fsUserScrollAt; scrollToResults stamps a
-   suppression window over its own scroll. The scroll handler collapses
-   only when a recent gesture exists outside the suppression window. */
-var fsUserScrollAt = 0, fsProgScrollUntil = 0;
-function fsMarkUserScroll(){ fsUserScrollAt = Date.now(); }
+   collapse the block. Genuine scroll gestures (touch, wheel, scroll
+   keys, mouse press) LATCH fsUserScrollSeen; a selection clears the latch
+   and stamps a suppression window over its own programmatic scroll, so
+   the handler can tell the two apart. The latch must not be a recency
+   window: on iOS a flick's scroll event can arrive seconds after the
+   last touch event, when momentum ends — the first version's 2.5 s
+   window read genuine iPhone scrolls as programmatic and the filters
+   never collapsed (Dave bug report, Dec 6, 2026). */
+var fsUserScrollSeen = false, fsProgScrollUntil = 0;
+function fsMarkUserScroll(){ fsUserScrollSeen = true; }
+window.addEventListener('touchstart', fsMarkUserScroll, {passive: true});
 window.addEventListener('touchmove', fsMarkUserScroll, {passive: true});
 window.addEventListener('wheel', fsMarkUserScroll, {passive: true});
 window.addEventListener('mousedown', fsMarkUserScroll, true);
 window.addEventListener('keydown', function(e){ if(e.key === ' ' || e.key.indexOf('Arrow') === 0 || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'End' || e.key === 'Home') fsMarkUserScroll(); });
-function fsCollapseAllowed(){ var n = Date.now(); return n - fsUserScrollAt < 2500 && n > fsProgScrollUntil; }
+function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScrollUntil; }
 function catLabel(){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===state.cat) return CATS[i].label; return 'All places'; }
 function activeFilterCount(){
   var n = 0;
@@ -1090,7 +1095,7 @@ function scrollToResults(){
      is — no forced collapse here. The scroll below is programmatic, so it
      runs inside a suppression window that keeps the scroll handler from
      mistaking it for the reader's own scrolling. */
-  fsProgScrollUntil = Date.now() + 1200;
+  fsUserScrollSeen = false; fsProgScrollUntil = Date.now() + 1200;
   requestAnimationFrame(function(){ requestAnimationFrame(function(){
     var sticky=controls && window.getComputedStyle(controls).position==='sticky';
     var offset=sticky ? controls.getBoundingClientRect().height : 0;
@@ -1668,7 +1673,7 @@ loadLocations().then(ingestLocations).catch(bootLoadError);
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061344';
+var BUILD = '202612061434';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
