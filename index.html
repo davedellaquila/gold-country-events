@@ -790,7 +790,7 @@ html{overscroll-behavior-y:none}
    window read genuine iPhone scrolls as programmatic and the filters
    never collapsed (Dave bug report, Dec 6, 2026). */
 var fsUserScrollSeen = false, fsProgScrollUntil = 0;
-function fsMarkUserScroll(){ fsUserScrollSeen = true; }
+function fsMarkUserScroll(){ fsUserScrollSeen = true; fsProgScrollUntil = 0; }
 window.addEventListener('touchstart', fsMarkUserScroll, {passive: true});
 window.addEventListener('touchmove', fsMarkUserScroll, {passive: true});
 window.addEventListener('wheel', fsMarkUserScroll, {passive: true});
@@ -885,7 +885,7 @@ function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScro
       var y = window.scrollY || 0, collapsed = tb.classList.contains('collapsed');
       var goingUp = y < fsLastY - 4; fsLastY = y;
       if(y < 40){ fsManualOpen = false; tb.classList.remove('opensticky'); if(collapsed) fsInstantExpand(); fsHomeBottom = tb.offsetTop + tb.offsetHeight; }
-      else if(collapsed && goingUp && fsHomeBottom && y < fsHomeBottom){
+      else if(collapsed && goingUp && fsHomeBottom && y < fsHomeBottom && fsCollapseAllowed()){
       /* Scrolling back up (Dave, Dec 6, 2026): restore the full block in
          flow as soon as its home position approaches — instantly, with no
          height animation (on iOS the animated reveal was deferred until
@@ -899,7 +899,7 @@ function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScro
         fsInstantExpand();
         var dh = tb.offsetHeight - h0;
         fsManualOpen = true; fsExpandAt = Date.now();
-        if(dh > 0) window.scrollTo(0, y + dh);
+        if(dh > 0){ fsProgScrollUntil = Date.now() + 400; window.scrollTo(0, y + dh); }
         fsExpandY = window.scrollY || 0; fsLastY = fsExpandY;
       }
       else if(!collapsed && !fsManualOpen){
@@ -920,6 +920,7 @@ function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScro
           var sumEl = $('filtersum');
           if(sumEl) sumEl.setAttribute('aria-expanded', 'false');
           renderFilterSummary();
+          fsProgScrollUntil = Date.now() + 400; /* the compensation echo is not a user scroll-up */
           window.scrollTo(0, Math.max(0, y - (h0 - tb.offsetHeight)));
         }
       }
@@ -1394,7 +1395,7 @@ function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScro
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061445';
+var BUILD = '202612061448';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
