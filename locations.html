@@ -209,7 +209,8 @@ footer{font-family:Inter,sans-serif;font-size:12.5px;color:var(--muted);margin-t
 .evrow:hover{border-color:var(--gold)}
 .evrow .evname{font-weight:700;font-size:15.5px}
 .evrow .evwhen{font-family:Inter,sans-serif;font-size:13px;color:var(--muted);white-space:nowrap}
-.detail-map{height:260px;margin:14px 0 2px;border:1px solid rgba(60,40,20,.25);border-radius:12px;overflow:hidden;position:relative;z-index:0;background:#e8e2d4}
+.detail-map{height:440px;margin:14px 0 2px;border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;z-index:0;background:var(--card)}
+@media (max-width:760px){.detail-map{height:380px}}
 .detail-map .leaflet-container{font-family:Inter,sans-serif}
 .detail-loading{font-family:Inter,sans-serif;color:var(--muted);padding:40px 0;font-size:15px}
 .detail-bottom{margin-top:26px}
@@ -230,11 +231,11 @@ a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thicknes
    light gray, and sit top-left where the sticky filter summary covers them
    on phones. Ours are 44px, high-contrast, and moved to the bottom-left,
    clear of the summary bar and the attribution. */
-#ovmap .leaflet-control-zoom{border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.28)}
-#ovmap .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;font-size:24px;font-weight:700;background:var(--card);color:var(--ink);border:0}
-#ovmap .leaflet-control-zoom a:hover{background:var(--line)}
-#ovmap .leaflet-control-zoom a+a{border-top:1px solid var(--line)}
-#ovmap .map-expand-btn{width:44px;height:44px;font-size:20px;border-radius:12px}
+#ovmap .leaflet-control-zoom,#detail-map .leaflet-control-zoom{border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+#ovmap .leaflet-control-zoom a,#detail-map .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;font-size:24px;font-weight:700;background:var(--card);color:var(--ink);border:0}
+#ovmap .leaflet-control-zoom a:hover,#detail-map .leaflet-control-zoom a:hover{background:var(--line)}
+#ovmap .leaflet-control-zoom a+a,#detail-map .leaflet-control-zoom a+a{border-top:1px solid var(--line)}
+#ovmap .map-expand-btn,#detail-map .map-expand-btn{width:44px;height:44px;font-size:20px;border-radius:12px}
 
 html{overscroll-behavior-y:none}
 </style>
@@ -1190,6 +1191,7 @@ function renderDetailMap(r){
   loadLeaflet().then(function(){
     if(currentDetail!==slugAtOpen || !window.L) return;
     detailMap=L.map(el, {scrollWheelZoom:false}).setView([r.latitude, r.longitude], 14);
+    detailMap.zoomControl.setPosition('bottomleft'); /* same map component as the list page's bottom map (Dave, Dec 6, 2026): 44px card/ink zoom bottom-left, expand top-right */
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'\u00a9 OpenStreetMap contributors'}).addTo(detailMap);
     L.marker([r.latitude, r.longitude]).addTo(detailMap).bindPopup(esc(r.name));
     var ExpandControl=L.Control.extend({ options:{position:'topright'}, onAdd:function(){
@@ -1215,7 +1217,9 @@ function openMapViewer(r){
   $('map-viewer-title').textContent=r.name;
   var el=$('map-viewer-map'); el.innerHTML='';
   if(fsMap){ try{ fsMap.remove(); }catch(e){} fsMap=null; }
-  fsMap=L.map(el, {scrollWheelZoom:true}).setView([r.latitude, r.longitude], 15);
+  var fsCtr = detailMap ? detailMap.getCenter() : [r.latitude, r.longitude];
+  var fsZm = detailMap ? detailMap.getZoom() : 15;
+  fsMap=L.map(el, {scrollWheelZoom:true}).setView(fsCtr, fsZm); /* open on exactly what the embedded map shows, like the overview viewer */
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'\u00a9 OpenStreetMap contributors'}).addTo(fsMap);
   L.marker([r.latitude, r.longitude]).addTo(fsMap).bindPopup(esc(r.name));
   setTimeout(function(){ if(fsMap) fsMap.invalidateSize(); }, 80);
@@ -1569,7 +1573,7 @@ loadLocations().then(ingestLocations).catch(bootLoadError);
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061650';
+var BUILD = '202612061653';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
