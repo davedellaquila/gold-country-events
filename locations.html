@@ -56,7 +56,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
   color:var(--ink);cursor:pointer;text-align:left;min-height:44px;font-family:Inter,system-ui,sans-serif;
   box-shadow:var(--shadow);pointer-events:none;transition:transform .24s ease}
 .filtersum.show{transform:translate(-50%,0);pointer-events:auto}
-.filtersum-text{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.filtersum-text{flex:1 1 auto;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .filtersum-cta{flex:none;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--rust);
   border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--bg)}
 .filtersum-n{background:var(--rust);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;line-height:18px}
@@ -999,6 +999,7 @@ function scrollToResults(){
   }); });
 }
 function renderGrid(reset){
+  renderFilterSummary(); /* every selection path funnels through renderGrid — refreshing the minimized panel's per-section summary here keeps it live for category, county, town, search, and visited changes alike (Dave, Dec 6, 2026) */
   if(!dataReady) return;
   var list=filtered();
   syncOverviewMap(list);
@@ -1568,7 +1569,7 @@ loadLocations().then(ingestLocations).catch(bootLoadError);
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061644';
+var BUILD = '202612061650';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
