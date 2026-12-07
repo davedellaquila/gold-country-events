@@ -87,6 +87,13 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
 .detail-actions .visited-btn{margin-top:0;width:auto;flex:1 1 160px}
 .hidevisited{min-height:38px;padding:8px 13px;border-radius:999px;border:1px solid var(--teal);background:transparent;color:var(--teal);font-weight:600;cursor:pointer;font-family:Inter,sans-serif;font-size:13.5px}
 .hidevisited[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.savfilter{min-height:38px;padding:8px 13px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--ink);font-weight:600;cursor:pointer;font-family:Inter,sans-serif;font-size:13.5px}
+.savfilter[aria-pressed="true"]{background:var(--gold);color:#fff;border-color:var(--gold)}
+.save-star{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;min-height:44px;font-size:22px;line-height:1;color:var(--muted);cursor:pointer;border-radius:10px}
+.save-star[aria-pressed="true"]{color:var(--gold)}
+.save-star:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.save-btn{margin-top:0;width:auto;flex:1 1 160px;min-height:44px;border-radius:10px;border:1.5px solid var(--gold);background:transparent;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;padding:10px 12px;font-family:Inter,sans-serif}
+.save-btn[aria-pressed="true"]{background:var(--gold);color:#fff;border-color:var(--gold)}
 .copy-btn svg{width:16px;height:16px;flex:0 0 auto}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 .filters button{min-height:38px;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;font-size:13.5px}
@@ -265,7 +272,7 @@ html{overscroll-behavior-y:none}
     <div class="filters" id="pills" role="group" aria-label="Filter by kind of place"></div>
     <div class="filters towns" id="towns" role="group" aria-label="Filter by town"></div>
     <div class="filters mappref" role="group" aria-label="Preferred map app"><span class="mappref-label">Maps:</span><button type="button" data-mappref="google">Google Maps</button><button type="button" data-mappref="apple">Apple Maps</button><button type="button" data-mappref="osm">OpenStreetMap</button></div>
-    <div class="visitedbar" id="visitedbar"><strong id="visited-count">Visited 0 of 0</strong><div class="visited-progress-track"><div class="visited-progress-fill" id="visited-fill"></div></div><button type="button" class="hidevisited" id="hide-visited" aria-pressed="false">Hide visited</button></div>
+    <div class="visitedbar" id="visitedbar"><strong id="visited-count">Visited 0 of 0</strong><div class="visited-progress-track"><div class="visited-progress-fill" id="visited-fill"></div></div><button type="button" class="hidevisited" id="hide-visited" aria-pressed="false">Hide visited</button><button type="button" class="savfilter" id="saved-only" aria-pressed="false">★ Saved</button></div>
     <div class="count" id="count" aria-live="polite"></div>
   </div>
   <div class="grid" id="grid"><p class="empty" id="loading">Loading places…</p></div>
@@ -297,6 +304,7 @@ html{overscroll-behavior-y:none}
       <div class="detail-actions">
         <button class="copy-btn" id="detail-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg> <span>Share</span></button>
         <button class="visited-btn" id="detail-visited" type="button" aria-pressed="false">Mark as visited</button>
+        <button class="save-btn" id="detail-save" type="button" aria-pressed="false">☆ Save</button>
         <a class="details-btn hidden" id="detail-dir" target="_blank" rel="noopener">Directions →</a>
         <a class="details-btn hidden" id="detail-web" target="_blank" rel="noopener">Visit website →</a>
         <a class="details-btn hidden" id="detail-burger" target="_blank" rel="noopener">🍔 The burger story →</a>
@@ -545,18 +553,56 @@ function inCat(r, cat){
 
 /* ---------- state ---------- */
 var rows = [], bySlug = {}, evByLoc = {}, eventsLoaded = false;
-var state = { q:'', cat:'all', town:'', county:'', geoMode:'towns', shown: PAGE, hideVisited:false };
+var state = { q:'', cat:'all', town:'', county:'', geoMode:'towns', shown: PAGE, hideVisited:false, savedOnly:false };
 try{
   var saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-  if(saved){ state.q = saved.q||''; state.cat = saved.cat||'all'; state.town = saved.town||''; state.county = saved.county||''; state.geoMode = (saved.geoMode==='counties') ? 'counties' : 'towns'; state.hideVisited = !!saved.hideVisited; }
+  if(saved){ state.q = saved.q||''; state.cat = saved.cat||'all'; state.town = saved.town||''; state.county = saved.county||''; state.geoMode = (saved.geoMode==='counties') ? 'counties' : 'towns'; state.hideVisited = !!saved.hideVisited; state.savedOnly = !!saved.savedOnly; }
 }catch(e){}
-function saveState(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({q:state.q, cat:state.cat, town:state.town, county:state.county, geoMode:state.geoMode, hideVisited:state.hideVisited})); }catch(e){} }
+function saveState(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({q:state.q, cat:state.cat, town:state.town, county:state.county, geoMode:state.geoMode, hideVisited:state.hideVisited, savedOnly:state.savedOnly})); }catch(e){} }
 
 /* ---------- visited (Burgers guide pattern, Nov 24, 2026) ---------- */
 var VISITED_KEY='gcloc.visited.v1';
 function loadVisited(){ try{ var v=JSON.parse(localStorage.getItem(VISITED_KEY)||'{}'); return (v && typeof v==='object')? v : {}; }catch(e){ return {}; } }
 var visited=loadVisited();
 function saveVisited(){ try{ localStorage.setItem(VISITED_KEY, JSON.stringify(visited)); }catch(e){} }
+/* Saved places (Dave, Dec 6, 2026): the favorites mechanism the events
+   viewer has had (gcev.saved.v1) comes to Places with the same shape —
+   a star toggle on every card and in the detail view, an on-device
+   slug set, and a ★ Saved filter. Keyed separately (gcloc.saved.v1)
+   because these are places, not events. */
+var SAVED_KEY='gcloc.saved.v1';
+function loadSaved(){ try{ var v=JSON.parse(localStorage.getItem(SAVED_KEY)||'{}'); return (v && typeof v==='object')? v : {}; }catch(e){ return {}; } }
+var savedSet=loadSaved();
+function saveSaved(){ try{ localStorage.setItem(SAVED_KEY, JSON.stringify(savedSet)); }catch(e){} }
+function syncSavedUI(slug){
+  var on=!!savedSet[slug];
+  document.querySelectorAll('[data-save="'+slug+'"]').forEach(function(el){
+    el.setAttribute('aria-pressed', on?'true':'false');
+    el.setAttribute('aria-label', on?'Saved — tap to unsave':'Save this place');
+    if(el.classList.contains('save-star')) el.textContent = on?'\u2605':'\u2606';
+  });
+  var ds=$('detail-save');
+  if(ds && typeof currentDetail!=='undefined' && currentDetail===slug){ ds.setAttribute('aria-pressed', on?'true':'false'); ds.textContent = on?'\u2605 Saved':'\u2606 Save'; }
+}
+function toggleSaved(slug){
+  if(!slug) return;
+  if(savedSet[slug]) delete savedSet[slug]; else savedSet[slug]=true;
+  saveSaved(); syncSavedUI(slug);
+  if(state.savedOnly) renderGrid(true);
+}
+document.addEventListener('click', function(e){
+  var s = e.target && e.target.closest ? e.target.closest('[data-save]') : null;
+  if(!s) return;
+  e.preventDefault(); e.stopPropagation();
+  toggleSaved(s.getAttribute('data-save'));
+});
+document.addEventListener('keydown', function(e){
+  if(e.key!=='Enter' && e.key!==' ') return;
+  var s = e.target && e.target.closest ? e.target.closest('.save-star') : null;
+  if(!s) return;
+  e.preventDefault();
+  toggleSaved(s.getAttribute('data-save'));
+});
 var visitedDirty=false;
 function updateVisitedBar(){
   var n=0; rows.forEach(function(r){ if(visited[r.slug]) n++; });
@@ -702,6 +748,7 @@ function filtered(){
   var q=normName(state.q);
   return rows.filter(function(r){
     if(state.hideVisited && visited[r.slug]) return false;
+    if(state.savedOnly && !savedSet[r.slug]) return false;
     if(!inCat(r, state.cat)) return false;
     if(state.county && (r.region||'')!==state.county) return false;
     if(state.town && (r.city||'')!==state.town) return false;
@@ -713,6 +760,7 @@ function facetTowns(){
   var q=normName(state.q), counts={};
   rows.forEach(function(r){
     if(state.hideVisited && visited[r.slug]) return;
+    if(state.savedOnly && !savedSet[r.slug]) return;
     if(!inCat(r, state.cat)) return;
     if(state.county && (r.region||'')!==state.county) return;
     if(q && r._hay.indexOf(q)===-1) return;
@@ -722,7 +770,7 @@ function facetTowns(){
 }
 function renderPills(){
   var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, bbq:0, sandwiches:0, poi:0, other:0, overlooks:0, pullouts:0, lakes:0};
-  rows.forEach(function(r){ if(state.hideVisited && visited[r.slug]) return; counts.all++; counts[r._cat]++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
+  rows.forEach(function(r){ if(state.hideVisited && visited[r.slug]) return; if(state.savedOnly && !savedSet[r.slug]) return; counts.all++; counts[r._cat]++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
   var html='';
   CATS.forEach(function(c){
     html+='<button type="button" data-cat="'+c.id+'" class="'+(state.cat===c.id?'active':'')+'" aria-pressed="'+(state.cat===c.id)+'">'+esc(c.label)+' ('+counts[c.id]+')</button>';
@@ -751,6 +799,7 @@ function activeFilterCount(){
   if(state.town) n++;
   if(state.q) n++;
   if(state.hideVisited) n++;
+  if(state.savedOnly) n++;
   return n;
 }
 function renderFilterSummary(){
@@ -770,6 +819,7 @@ function renderFilterSummary(){
   else parts.push(state.town ? state.town : 'All Towns');
   if(state.q) parts.push('\u201C' + state.q + '\u201D');
   if(state.hideVisited) parts.push('Visited hidden');
+  if(state.savedOnly) parts.push('\u2605 Saved');
   t.textContent = parts.join(' \u00B7 ');
   var n = activeFilterCount();
   if(badge){ badge.hidden = n === 0; badge.textContent = n; }
@@ -779,6 +829,8 @@ function renderFilterSummary(){
     if(t.scrollWidth > t.clientWidth) bar.classList.add('fs-fit1');
     if(t.scrollWidth > t.clientWidth) bar.classList.add('fs-fit2');
   }
+  var sp = $('saved-only');
+  if(sp){ var sn = Object.keys(savedSet).length; sp.textContent = '\u2605 Saved' + (sn ? ' (' + sn + ')' : ''); sp.setAttribute('aria-pressed', state.savedOnly ? 'true' : 'false'); }
 }
 var mbTicking = false;
 function onMinibarScroll(){
@@ -864,6 +916,7 @@ function facetCounties(){
   var q=normName(state.q), counts={};
   rows.forEach(function(r){
     if(state.hideVisited && visited[r.slug]) return;
+    if(state.savedOnly && !savedSet[r.slug]) return;
     if(!inCat(r, state.cat)) return;
 
     if(q && r._hay.indexOf(q)===-1) return;
@@ -986,6 +1039,7 @@ var SHARE_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function cardHTML(r){
   var evs=evByLoc[r.slug]||[];
   var isV=!!visited[r.slug];
+  var isS=!!savedSet[r.slug];
   var h='<article class="card'+(isV?' visited':'')+'" id="card-'+esc(r.slug)+'" data-cat="'+r._cat+'">';
   h+='<span class="visited-stamp">✓ Visited</span>';
   if(r.photo_url){
@@ -1000,7 +1054,7 @@ function cardHTML(r){
   if(area) h+='<p class="area">'+esc(area)+'</p>';
   if(r.address) h+='<p class="addr">'+esc(r.address)+'</p>';
   if(r.short_description) h+='<p class="desc">'+esc(r.short_description)+'</p>';
-  h+='<div class="card-actions"><button class="visited-btn" type="button" data-visited="'+esc(r.slug)+'" aria-pressed="'+(isV?'true':'false')+'">'+(isV?'✓ Visited — tap to undo':'Mark as visited')+'</button><button class="details-btn" type="button" data-goto="'+esc(r.slug)+'">Details →</button><button class="copy-btn" type="button" data-copy="'+esc(r.slug)+'">'+SHARE_ICON+' <span>Share</span></button></div>';
+  h+='<div class="card-actions"><button class="visited-btn" type="button" data-visited="'+esc(r.slug)+'" aria-pressed="'+(isV?'true':'false')+'">'+(isV?'✓ Visited — tap to undo':'Mark as visited')+'</button><button class="details-btn" type="button" data-goto="'+esc(r.slug)+'">Details →</button><button class="copy-btn" type="button" data-copy="'+esc(r.slug)+'">'+SHARE_ICON+' <span>Share</span></button>'+'<span class="save-star" data-save="'+esc(r.slug)+'" role="button" tabindex="0" aria-pressed="'+(isS?'true':'false')+'" aria-label="'+(isS?'Saved \u2014 tap to unsave':'Save this place')+'">'+(isS?'\u2605':'\u2606')+'</span></div>';
   h+='</div></article>';
   return h;
 }
@@ -1315,6 +1369,8 @@ function showDetail(slug){
   renderDetailInfo(r);
   var dv=$('detail-visited');
   if(dv){ var isV=!!visited[slug]; dv.setAttribute('aria-pressed', isV?'true':'false'); dv.textContent= isV? '✓ Visited — tap to undo' : 'Mark as visited'; }
+  var dsb=$('detail-save');
+  if(dsb){ var isSv=!!savedSet[slug]; dsb.setAttribute('aria-pressed', isSv?'true':'false'); dsb.textContent= isSv? '★ Saved' : '☆ Save'; }
   var dir=$('detail-dir'); dir.href=mapsURL(r); dir.classList.remove('hidden');
   var web=$('detail-web');
   if(r.website_url){ web.href=r.website_url; web.classList.remove('hidden'); } else web.classList.add('hidden');
@@ -1455,6 +1511,15 @@ var hideVisitedBtn=$('hide-visited');
 if(hideVisitedBtn){ hideVisitedBtn.addEventListener('click', function(){
   state.hideVisited=!state.hideVisited; saveState(); updateVisitedBar(); renderPills(); renderGrid(true); scrollToResults();
 }); }
+var savedOnlyBtn=$('saved-only');
+if(savedOnlyBtn){ savedOnlyBtn.addEventListener('click', function(){
+  state.savedOnly=!state.savedOnly; saveState(); savedOnlyBtn.setAttribute('aria-pressed', state.savedOnly?'true':'false'); renderPills(); renderGrid(true); scrollToResults();
+}); }
+var detailSaveBtn=$('detail-save');
+if(detailSaveBtn){ detailSaveBtn.addEventListener('click', function(){
+  if(!currentDetail) return;
+  toggleSaved(currentDetail);
+}); }
 var detailVisitedBtn=$('detail-visited');
 if(detailVisitedBtn){ detailVisitedBtn.addEventListener('click', function(){
   if(!currentDetail) return;
@@ -1592,7 +1657,7 @@ loadLocations().then(ingestLocations).catch(bootLoadError);
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061708';
+var BUILD = '202612061716';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
