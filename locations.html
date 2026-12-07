@@ -231,10 +231,10 @@ a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thicknes
    light gray, and sit top-left where the sticky filter summary covers them
    on phones. Ours are 44px, high-contrast, and moved to the bottom-left,
    clear of the summary bar and the attribution. */
-#ovmap .leaflet-control-zoom,#detail-map .leaflet-control-zoom{border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.28)}
-#ovmap .leaflet-control-zoom a,#detail-map .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;font-size:24px;font-weight:700;background:var(--card);color:var(--ink);border:0}
-#ovmap .leaflet-control-zoom a:hover,#detail-map .leaflet-control-zoom a:hover{background:var(--line)}
-#ovmap .leaflet-control-zoom a+a,#detail-map .leaflet-control-zoom a+a{border-top:1px solid var(--line)}
+#ovmap .leaflet-control-zoom,#detail-map .leaflet-control-zoom,#map-viewer-map .leaflet-control-zoom{border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+#ovmap .leaflet-control-zoom a,#detail-map .leaflet-control-zoom a,#map-viewer-map .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;font-size:24px;font-weight:700;background:var(--card);color:var(--ink);border:0}
+#ovmap .leaflet-control-zoom a:hover,#detail-map .leaflet-control-zoom a:hover,#map-viewer-map .leaflet-control-zoom a:hover{background:var(--line)}
+#ovmap .leaflet-control-zoom a+a,#detail-map .leaflet-control-zoom a+a,#map-viewer-map .leaflet-control-zoom a+a{border-top:1px solid var(--line)}
 #ovmap .map-expand-btn,#detail-map .map-expand-btn{width:44px;height:44px;font-size:20px;border-radius:12px}
 
 html{overscroll-behavior-y:none}
@@ -1220,6 +1220,7 @@ function openMapViewer(r){
   var fsCtr = detailMap ? detailMap.getCenter() : [r.latitude, r.longitude];
   var fsZm = detailMap ? detailMap.getZoom() : 15;
   fsMap=L.map(el, {scrollWheelZoom:true}).setView(fsCtr, fsZm); /* open on exactly what the embedded map shows, like the overview viewer */
+  fsMap.zoomControl.setPosition('bottomleft');
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'\u00a9 OpenStreetMap contributors'}).addTo(fsMap);
   L.marker([r.latitude, r.longitude]).addTo(fsMap).bindPopup(esc(r.name));
   setTimeout(function(){ if(fsMap) fsMap.invalidateSize(); }, 80);
@@ -1235,6 +1236,7 @@ function openOverviewViewer(){
   var el=$('map-viewer-map'); el.innerHTML='';
   if(fsMap){ try{ fsMap.remove(); }catch(e){} fsMap=null; }
   fsMap=L.map(el, {scrollWheelZoom:true}).setView(ovMap.getCenter(), ovMap.getZoom());
+  fsMap.zoomControl.setPosition('bottomleft');
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'\u00a9 OpenStreetMap contributors'}).addTo(fsMap);
   var pts=[];
   (ovPending||[]).forEach(function(r){
@@ -1573,7 +1575,7 @@ loadLocations().then(ingestLocations).catch(bootLoadError);
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061653';
+var BUILD = '202612061655';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
