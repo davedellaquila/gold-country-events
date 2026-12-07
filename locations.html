@@ -453,8 +453,14 @@ function isSteakhouse(r){
    Sights fitting neither (observatory, museum, geologic site) carry
    no pill, per Dave's ruling. */
 var OVERLOOK_SLUGS = { 'donnell-vista': 1, 'leavitt-falls-vista-point': 1 };
+/* A vista point that lives behind a marker record (Dave's ruling,
+   Dec 6, 2026): Fremont's Fort at Bear Valley is the ground of Caltrans'
+   Fremont Monument Vista Point on Highway 49. The record stays a marker;
+   it also surfaces under Scenic overlooks. */
+var OVERLOOK_MARKER_SLUGS = { 'fremonts-fort': 1 };
 var PULLOUT_SLUGS = { 'cape-horn-vista': 1, 'sr-4-vista-turnout-at-spicer-meadow-rd': 1 };
 function isOverlook(r){
+  if(OVERLOOK_MARKER_SLUGS[r.slug]) return true;
   if(r._cat!=='sight') return false;
   if(OVERLOOK_SLUGS[r.slug]) return true;
   return /scenic overlook/i.test(r.short_description||'');
@@ -1657,7 +1663,7 @@ loadLocations().then(ingestLocations).catch(bootLoadError);
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061716';
+var BUILD = '202612061727';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
