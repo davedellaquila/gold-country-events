@@ -771,8 +771,8 @@ function onMinibarScroll(){
     var c = document.getElementById('controls'), bar = document.getElementById('filtersum');
     if(!c || !bar) return;
     var bottom = c.getBoundingClientRect().bottom;
-    if(bottom <= 48) bar.classList.add('show');
-    else if(bottom > 120) bar.classList.remove('show');
+    if(bottom <= 72) bar.classList.add('show');
+    else if(bottom > 140) bar.classList.remove('show');
   });
 }
 window.addEventListener('scroll', onMinibarScroll, {passive: true});
@@ -1568,7 +1568,7 @@ loadLocations().then(ingestLocations).catch(bootLoadError);
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061643';
+var BUILD = '202612061644';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
