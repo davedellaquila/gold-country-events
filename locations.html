@@ -44,28 +44,23 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
 .lede{font-size:19px;max-width:720px;color:var(--muted)}
 .lede strong{color:var(--ink)}
 .hero-link{font-family:Inter,sans-serif;font-size:14.5px;margin:10px 0 0}
-.controls{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 0 10px;border-bottom:1px solid var(--line)}
-@media (max-width:640px){ .controls{position:static} }
-/* Filter collapse (Dave, Nov 24 2026): scrolling collapses the controls to one summary row */
-.filtersum{display:none;width:100%;align-items:center;gap:10px;background:var(--card);
+.controls{background:var(--bg);padding:14px 0 10px;border-bottom:1px solid var(--line)}
+/* Minimized filter panel (Dave, Dec 6, 2026 scroll model): the full filter
+   block lives in the flow and scrolls away naturally; this separate fixed
+   panel slides down over the top edge once the block has scrolled past and
+   slides away as it returns. The block itself never collapses or resizes. */
+.filtersum{display:flex;position:fixed;top:max(8px, env(safe-area-inset-top));left:50%;
+  transform:translate(-50%,-130%);width:min(1084px, calc(100% - 36px));z-index:60;
+  align-items:center;gap:10px;background:var(--card);
   border:1px solid var(--line);border-radius:999px;padding:9px 8px 9px 16px;font-size:14px;
-  color:var(--ink);cursor:pointer;text-align:left;min-height:44px;font-family:Inter,system-ui,sans-serif}
-.controls.collapsed .filtersum{display:flex}
-.controls.collapsed>*:not(.filtersum){display:none!important}
+  color:var(--ink);cursor:pointer;text-align:left;min-height:44px;font-family:Inter,system-ui,sans-serif;
+  box-shadow:var(--shadow);pointer-events:none;transition:transform .24s ease}
+.filtersum.show{transform:translate(-50%,0);pointer-events:auto}
 .filtersum-text{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .filtersum-cta{flex:none;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--rust);
   border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--bg)}
 .filtersum-n{background:var(--rust);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;line-height:18px}
-.controls.collapsed{position:sticky;top:0}
-.controls.fs-anim{overflow:hidden;transition:height .3s ease;position:sticky;top:0;z-index:20}
-.controls.fs-anim .filtersum{display:flex;position:absolute;top:14px;left:0;right:0;z-index:2}
-.filtersum.fs-sum-in{opacity:0;transition:opacity .28s ease}
-.filtersum.fs-sum-out{transition:opacity .15s ease}
-@media (prefers-reduced-motion: reduce){
-.controls.fs-anim{transition:none}
-.filtersum.fs-sum-in,.filtersum.fs-sum-out{transition:none}
-}
-.controls.opensticky{position:sticky;top:0;z-index:20}
+@media (prefers-reduced-motion: reduce){ .filtersum{transition:none} }
 .search{width:100%;padding:12px 48px 12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;min-height:44px}
 .search-wrap{position:relative}
 .search-clear{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:32px;height:32px;min-width:32px;min-height:32px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--muted);font-size:15px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
@@ -259,9 +254,9 @@ html{overscroll-behavior-y:none}
     <p class="hero-summary"><span class="pill" id="hero-summary">Loading places…</span></p>
   </div>
   <div class="controls" id="controls">
-    <button type="button" class="filtersum" id="filtersum" aria-expanded="true" aria-label="Show all filters">
+    <button type="button" class="filtersum" id="filtersum" aria-expanded="true" aria-label="Back to the filters">
       <span class="filtersum-text" id="filtersum-text">All places</span>
-      <span class="filtersum-cta">Filters <span class="filtersum-n" id="filtersum-n" hidden>0</span> <span aria-hidden="true">&#9662;</span></span>
+      <span class="filtersum-cta">Filters <span class="filtersum-n" id="filtersum-n" hidden>0</span> <span aria-hidden="true">&#9652;</span></span>
     </button>
     <div class="search-wrap"><input class="search" id="q" type="search" placeholder="Search places — try “distillery”, “Volcano”, “burger”…" aria-label="Search places"><button type="button" class="search-clear" id="q-clear" aria-label="Clear search" title="Clear search" hidden>&#10005;</button></div>
     <div class="filters" id="pills" role="group" aria-label="Filter by kind of place"></div>
@@ -736,30 +731,15 @@ function renderPills(){
   renderTowns();
   renderFilterSummary();
 }
-/* ---------- Filter collapse on scroll (Dave, Nov 24 2026) ----------
-   Scrolling down collapses the controls to a single summary row that still
-   shows what's active; tapping it expands the full filters in place;
-   scrolling back to the top restores them. State is never touched. */
-var fsManualOpen = false, fsExpandY = 0, fsExpandAt = 0, fsTicking = false;
-var fsLastY = 0, fsHomeBottom = 0;
-/* Collapse only on the reader's OWN scrolling (Dave, Dec 6, 2026): a pill
-   tap, its re-render, and the programmatic scroll to the results must never
-   collapse the block. Genuine scroll gestures (touch, wheel, scroll
-   keys, mouse press) LATCH fsUserScrollSeen; a selection clears the latch
-   and stamps a suppression window over its own programmatic scroll, so
-   the handler can tell the two apart. The latch must not be a recency
-   window: on iOS a flick's scroll event can arrive seconds after the
-   last touch event, when momentum ends — the first version's 2.5 s
-   window read genuine iPhone scrolls as programmatic and the filters
-   never collapsed (Dave bug report, Dec 6, 2026). */
-var fsUserScrollSeen = false, fsProgScrollUntil = 0;
-function fsMarkUserScroll(){ fsUserScrollSeen = true; fsProgScrollUntil = 0; }
-window.addEventListener('touchstart', fsMarkUserScroll, {passive: true});
-window.addEventListener('touchmove', fsMarkUserScroll, {passive: true});
-window.addEventListener('wheel', fsMarkUserScroll, {passive: true});
-window.addEventListener('mousedown', fsMarkUserScroll, true);
-window.addEventListener('keydown', function(e){ if(e.key === ' ' || e.key.indexOf('Arrow') === 0 || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'End' || e.key === 'Home') fsMarkUserScroll(); });
-function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScrollUntil; }
+/* ---------- Minimized filter panel (Dave, Dec 6, 2026 scroll model) ----
+   The full filter block lives in the page flow and scrolls away (and
+   back) naturally. A separate minimized panel slides down over the top
+   edge once the block has scrolled past, and slides away as the block's
+   home position returns — the handoff is positional only: the block
+   never collapses, resizes, or leaves the flow, no scroll compensation
+   exists anywhere, and filter state is never touched. (This replaces
+   the Nov 24 single-element collapse — height animations, display
+   swaps, gesture gates, and compensation echoes — wholesale.) */
 function catLabel(){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===state.cat) return CATS[i].label; return 'All places'; }
 function activeFilterCount(){
   var n = 0;
@@ -782,132 +762,25 @@ function renderFilterSummary(){
   var n = activeFilterCount();
   if(badge){ badge.hidden = n === 0; badge.textContent = n; }
 }
-var fsAnimId = 0, fsAnimating = false, fsAnimTarget = null;
-function fsReducedMotion(){ try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
-function finishFsState(on){
-  var c = document.getElementById('controls'); if(!c) return;
-  fsAnimId++; fsAnimating = false; fsAnimTarget = null;
-  c.classList.remove('fs-anim');
-  c.style.height = '';
-  var sum = document.getElementById('filtersum');
-  sum.classList.remove('fs-sum-in'); sum.classList.remove('fs-sum-out');
-  sum.style.opacity = '';
-  c.classList.toggle('collapsed', on);
-  if(on) c.classList.remove('opensticky');
-}
-function setFiltersCollapsed(on){
-  var c = document.getElementById('controls'); if(!c) return;
-  var sum = document.getElementById('filtersum');
-  sum.setAttribute('aria-expanded', String(!on));
-  if(fsAnimating && fsAnimTarget === on) return;
-  if(!fsAnimating && c.classList.contains('collapsed') === on) return;
-  if(on) c.classList.remove('opensticky');
-  if(on) renderFilterSummary();
-  if(fsReducedMotion() || !c.offsetHeight){ finishFsState(on); return; }
-  var myId = ++fsAnimId;
-  fsAnimating = true; fsAnimTarget = on;
-  var cs = window.getComputedStyle(c);
-  var padV = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-  if(on){
-    var startH = c.offsetHeight;
-    c.classList.add('fs-anim');
-    void c.offsetHeight;
-    var targetH = sum.offsetHeight + padV;
-    c.style.height = startH + 'px';
-    void c.offsetHeight;
-    sum.classList.add('fs-sum-in');
-    requestAnimationFrame(function(){ sum.style.opacity = '1'; });
-    c.style.height = targetH + 'px';
-  } else {
-    var fromH = c.offsetHeight;
-    c.classList.remove('collapsed');
-    c.style.height = '';
-    var fullH = c.offsetHeight;
-    c.classList.add('fs-anim');
-    c.style.height = fromH + 'px';
-    void c.offsetHeight;
-    sum.classList.add('fs-sum-out');
-    requestAnimationFrame(function(){ sum.style.opacity = '0'; });
-    c.style.height = fullH + 'px';
-  }
-  var done = function(){ if(myId === fsAnimId) finishFsState(on); };
-  var h = function(e){ if(e.propertyName === 'height'){ c.removeEventListener('transitionend', h); done(); } };
-  c.addEventListener('transitionend', h);
-  setTimeout(done, 450);
-}
-function fsInstantExpand(){
-  var c = document.getElementById('controls'); if(!c) return;
-  finishFsState(false);
-  var sum = document.getElementById('filtersum');
-  if(sum) sum.setAttribute('aria-expanded', 'true');
-}
-function onFilterScroll(){
-  if(fsTicking) return;
-  fsTicking = true;
+var mbTicking = false;
+function onMinibarScroll(){
+  if(mbTicking) return;
+  mbTicking = true;
   requestAnimationFrame(function(){
-    fsTicking = false;
-    var c = document.getElementById('controls'); if(!c) return;
-    var y = window.scrollY || 0, collapsed = c.classList.contains('collapsed');
-    var goingUp = y < fsLastY - 4; fsLastY = y;
-    if(y < 40){ fsManualOpen = false; c.classList.remove('opensticky'); if(collapsed) fsInstantExpand(); fsHomeBottom = c.offsetTop + c.offsetHeight; }
-    else if(collapsed && goingUp && fsHomeBottom && y < fsHomeBottom && fsCollapseAllowed()){
-      /* Scrolling back up (Dave, Dec 6, 2026): restore the full block in
-         flow as soon as its home position approaches — instantly, with no
-         height animation (on iOS the animated reveal was deferred until
-         the content above finished painting, so the pills popped in late,
-         after the tiles were drawn) — and compensate the scroll by the
-         growth, so the content in view doesn't jump and the block then
-         scrolls into view naturally with the page. Guarded like a manual
-         opening so it can't re-collapse until the reader scrolls well
-         back down. */
-      var h0 = c.offsetHeight;
-      fsInstantExpand();
-      var dh = c.offsetHeight - h0;
-      fsManualOpen = true; fsExpandAt = Date.now();
-      if(dh > 0){ fsProgScrollUntil = Date.now() + 400; window.scrollTo(0, y + dh); }
-      fsExpandY = window.scrollY || 0; fsLastY = fsExpandY;
-    }
-    else if(!collapsed && !fsManualOpen){
-      if(window.getComputedStyle(c).position === 'sticky'){
-        if(y > 160 && fsCollapseAllowed()) setFiltersCollapsed(true);
-      } else if(c.getBoundingClientRect().bottom <= 1 && fsCollapseAllowed()){
-        /* Phone layout (Dave bug report, Nov 29, 2026): the expanded controls
-           are position:static and around 1,000px tall, so the old y>160
-           trigger folded the block away while the reader was still scrolling
-           through it to reach the Towns pills — and switching a partially
-           scrolled static block to sticky mid-animation yanked the first
-           card to the top of the screen. On the static layout, collapse only
-           once the whole block has scrolled past, instantly and with scroll
-           compensation, so the content under the reader's eyes never moves. */
-        var h0 = c.offsetHeight;
-        finishFsState(true);
-        var sumEl = document.getElementById('filtersum');
-        if(sumEl) sumEl.setAttribute('aria-expanded', 'false');
-        renderFilterSummary();
-        fsProgScrollUntil = Date.now() + 400; /* the compensation echo is not a user scroll-up */
-        window.scrollTo(0, Math.max(0, y - (h0 - c.offsetHeight)));
-      }
-    }
-    else if(!collapsed && fsManualOpen){
-      if(Date.now() - fsExpandAt < 900) fsExpandY = y; /* expansion still settling (anchoring) — track the baseline, never re-collapse yet */
-      else if(y > fsExpandY + 240 && fsCollapseAllowed()){ fsManualOpen = false; setFiltersCollapsed(true); }
-    }
+    mbTicking = false;
+    var c = document.getElementById('controls'), bar = document.getElementById('filtersum');
+    if(!c || !bar) return;
+    var bottom = c.getBoundingClientRect().bottom;
+    if(bottom <= 48) bar.classList.add('show');
+    else if(bottom > 120) bar.classList.remove('show');
   });
 }
-window.addEventListener('scroll', onFilterScroll, {passive: true});
-window.addEventListener('touchmove', onFilterScroll, {passive: true});
-/* Restore checks also run mid-drag (above): iOS can hold scroll events
-   until momentum ends, which made every scroll-driven restore late. */
-requestAnimationFrame(function(){ var c0 = document.getElementById('controls'); if(c0 && !c0.classList.contains('collapsed')) fsHomeBottom = c0.offsetTop + c0.offsetHeight; });
+window.addEventListener('scroll', onMinibarScroll, {passive: true});
+window.addEventListener('touchmove', onMinibarScroll, {passive: true});
 document.getElementById('filtersum').addEventListener('click', function(){
-  fsManualOpen = true;
-  fsExpandAt = Date.now();
-  fsExpandY = window.scrollY || 0;
-  setFiltersCollapsed(false);
-  document.getElementById('controls').classList.add('opensticky');
-  /* Baseline AFTER the expansion settles (scroll anchoring adjusts scrollY
-     by roughly the growth when the block expands — see events view note). */
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){ fsExpandY = window.scrollY || 0; }); });
+  var c = document.getElementById('controls'); if(!c) return;
+  var y = c.getBoundingClientRect().top + (window.scrollY || 0);
+  window.scrollTo({top: Math.max(0, y - 8), behavior: 'smooth'});
 });
 var townsOpen=false;
 var TOWN_CAP=24;
@@ -1114,22 +987,14 @@ function cardHTML(r){
   return h;
 }
 function scrollToResults(){
-  var controls=document.getElementById('controls');
-  /* Filter-change reset (Dave, Nov 27, 2026; collapse behavior superseded
-     Dec 6, 2026): a pill change lands the reader on the FIRST item of the
-     new result set, measured against the filter block AS IT IS — a
-     selection never collapses it (Dave, Dec 6, 2026: collapse answers only
-     to the reader's own scrolling). Search typing and the search clear
-     button deliberately never call this (Dave, Nov 24, 2026). */
-  /* Dec 6, 2026 (Dave): a selection leaves the filter block exactly as it
-     is — no forced collapse here. The scroll below is programmatic, so it
-     runs inside a suppression window that keeps the scroll handler from
-     mistaking it for the reader's own scrolling. */
-  fsUserScrollSeen = false; fsProgScrollUntil = Date.now() + 1200;
+  /* Filter-change reset (Dave, Nov 27, 2026): a pill change lands the
+     reader on the FIRST item of the new result set. The filter block
+     stays in the flow (Dec 6, 2026 scroll model); the minimized panel
+     overlays the top edge once the block has scrolled away, so leave
+     room for it above the first card. Search typing and the search
+     clear button deliberately never call this (Dave, Nov 24, 2026). */
   requestAnimationFrame(function(){ requestAnimationFrame(function(){
-    var sticky=controls && window.getComputedStyle(controls).position==='sticky';
-    var offset=sticky ? controls.getBoundingClientRect().height : 0;
-    var y=grid.getBoundingClientRect().top + window.scrollY - offset - 8;
+    var y = grid.getBoundingClientRect().top + (window.scrollY || 0) - 68;
     window.scrollTo(0, Math.max(0, y));
   }); });
 }
@@ -1703,7 +1568,7 @@ loadLocations().then(ingestLocations).catch(bootLoadError);
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061448';
+var BUILD = '202612061643';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
