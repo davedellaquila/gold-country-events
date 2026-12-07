@@ -763,8 +763,11 @@ function renderFilterSummary(){
      string is wide for a phone, the panel steps its font down rather
      than wrapping or dropping a section. */
   var parts = [catLabel()];
-  parts.push(state.county ? state.county : 'All Counties');
-  parts.push(state.town ? state.town : 'All Towns');
+  /* One geography segment only (Dave, Dec 6, 2026): the panel names
+     the geography mode in use — Counties mode shows the county value,
+     Towns mode the town value — never both at once. */
+  if(state.geoMode === 'counties') parts.push(state.county ? state.county : 'All Counties');
+  else parts.push(state.town ? state.town : 'All Towns');
   if(state.q) parts.push('\u201C' + state.q + '\u201D');
   if(state.hideVisited) parts.push('Visited hidden');
   t.textContent = parts.join(' \u00B7 ');
@@ -1589,7 +1592,7 @@ loadLocations().then(ingestLocations).catch(bootLoadError);
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061658';
+var BUILD = '202612061707';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
