@@ -97,7 +97,7 @@
   .stat span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 
   /* ---------- Toolbar ---------- */
-  .toolbar{position:sticky;top:0;z-index:40;background:var(--bg);
+  .toolbar{background:var(--bg);
     border-bottom:1px solid var(--line);padding:14px 0 12px;margin-bottom:6px}
   .toolbar-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .search{flex:1 1 240px;position:relative}
@@ -110,26 +110,25 @@
     width:32px;height:32px;min-height:32px;border:1px solid var(--line2);border-radius:50%;background:var(--surface);
     color:var(--muted);font-size:15px;cursor:pointer;display:none;line-height:1;padding:0}
   .search.has-q .clear-q{display:block}
-  /* Filter collapse (Dave, Nov 24 2026): scrolling collapses the toolbar to one summary row */
-  .filtersum{display:none;width:100%;align-items:center;gap:10px;background:var(--surface);
+  /* Minimized filter panel (Dave, Dec 6, 2026 — the fleet scroll model,
+     first settled on the Places pages): the full filter toolbar lives in
+     the flow and scrolls away naturally; this separate fixed panel slides
+     down over the top edge once the toolbar has scrolled past and slides
+     away as it returns. The toolbar itself never collapses or resizes. */
+  .filtersum{display:flex;position:fixed;top:max(8px, env(safe-area-inset-top));left:50%;
+    transform:translate(-50%,-130%);width:min(1140px, calc(100% - 40px));z-index:60;
+    align-items:center;gap:10px;background:var(--surface);
     border:1px solid var(--line2);border-radius:999px;padding:9px 8px 9px 16px;font-size:14px;
-    color:var(--ink);cursor:pointer;text-align:left;min-height:44px}
-  .toolbar.collapsed .filtersum{display:flex}
-  .toolbar.collapsed>*:not(.filtersum){display:none!important}
+    color:var(--ink);cursor:pointer;text-align:left;min-height:44px;
+    box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;transition:transform .24s ease}
+  .filtersum.show{transform:translate(-50%,0);pointer-events:auto}
   .filtersum-text{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
   .filtersum-cta{flex:none;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--rust);
     border:1px solid var(--line2);border-radius:999px;padding:5px 12px;background:var(--bg)}
   .filtersum-n{background:var(--rust);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;line-height:18px}
-  .toolbar.collapsed{position:sticky;top:0}
-  .toolbar.fs-anim{overflow:hidden;transition:height .3s ease;position:sticky;top:0;z-index:40}
-  .toolbar.fs-anim .filtersum{display:flex;position:absolute;top:14px;left:0;right:0;z-index:2}
-  .filtersum.fs-sum-in{opacity:0;transition:opacity .28s ease}
-  .filtersum.fs-sum-out{transition:opacity .15s ease}
-  @media (prefers-reduced-motion: reduce){
-    .toolbar.fs-anim{transition:none}
-    .filtersum.fs-sum-in,.filtersum.fs-sum-out{transition:none}
-  }
-  .toolbar.opensticky{position:sticky;top:0;z-index:40}
+  .filtersum.fs-fit1 .filtersum-text{font-size:12.5px}
+  .filtersum.fs-fit2 .filtersum-text{font-size:11px}
+  @media (prefers-reduced-motion: reduce){ .filtersum{transition:none} }
   .search .clear-q:hover,.search .clear-q:active{background:var(--line2);color:var(--ink)}
   .mappref{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
   .mappref-label{font-size:13px;font-weight:700;color:var(--muted)}
@@ -216,7 +215,7 @@
 
   /* ---------- List view ---------- */
   .daygroup{margin-bottom:8px}
-  .dayhead{position:sticky;top:var(--stickytop,150px);z-index:5;background:var(--bg);
+  .dayhead{position:static;z-index:5;background:var(--bg);
     padding:12px 2px 8px;display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--line2)}
   .dayhead .d{font-family:"Newsreader",Georgia,serif;font-size:20px;font-weight:700}
   .dayhead .rel{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--rust)}
@@ -347,9 +346,9 @@ html{overscroll-behavior-y:none}
 
 <div class="wrap">
   <div class="toolbar" id="toolbar">
-    <button type="button" class="filtersum" id="filtersum" aria-expanded="true" aria-label="Show all filters">
+    <button type="button" class="filtersum" id="filtersum" aria-expanded="true" aria-label="Back to the filters">
       <span class="filtersum-text" id="filtersum-text">Upcoming</span>
-      <span class="filtersum-cta">Filters <span class="filtersum-n" id="filtersum-n" hidden>0</span> <span aria-hidden="true">&#9662;</span></span>
+      <span class="filtersum-cta">Filters <span class="filtersum-n" id="filtersum-n" hidden>0</span> <span aria-hidden="true">&#9652;</span></span>
     </button>
     <div class="toolbar-row">
       <div class="search" id="searchbox">
@@ -692,6 +691,7 @@ html{overscroll-behavior-y:none}
   var currentList = [];
   function render(){
     if(!loaded) return;
+    renderFilterSummary();
     saveEvState();
     buildTowns(); buildHosts(); buildWhens();
     var sp = $('saved-pill');
@@ -772,31 +772,16 @@ html{overscroll-behavior-y:none}
     renderFilterSummary();
   }
 
-  /* ---------- Filter collapse on scroll (Dave, Nov 24 2026) ----------
-     Scrolling down collapses the toolbar to a single summary row that still
-     shows what's active; tapping it expands the full filters in place;
-     scrolling back to the top restores them. State is never touched. */
-  var WHEN_LABELS = {upcoming: 'Upcoming', next7: 'Next 7 days', next30: 'Next 30 days', all: 'All dates', past: 'Past events'};
-  var fsManualOpen = false, fsExpandY = 0, fsExpandAt = 0, fsTicking = false;
-  var fsLastY = 0, fsHomeBottom = 0;
-/* Collapse only on the reader's OWN scrolling (Dave, Dec 6, 2026): a pill
-   tap, its re-render, and the programmatic scroll to the results must never
-   collapse the block. Genuine scroll gestures (touch, wheel, scroll
-   keys, mouse press) LATCH fsUserScrollSeen; a selection clears the latch
-   and stamps a suppression window over its own programmatic scroll, so
-   the handler can tell the two apart. The latch must not be a recency
-   window: on iOS a flick's scroll event can arrive seconds after the
-   last touch event, when momentum ends — the first version's 2.5 s
-   window read genuine iPhone scrolls as programmatic and the filters
-   never collapsed (Dave bug report, Dec 6, 2026). */
-var fsUserScrollSeen = false, fsProgScrollUntil = 0;
-function fsMarkUserScroll(){ fsUserScrollSeen = true; fsProgScrollUntil = 0; }
-window.addEventListener('touchstart', fsMarkUserScroll, {passive: true});
-window.addEventListener('touchmove', fsMarkUserScroll, {passive: true});
-window.addEventListener('wheel', fsMarkUserScroll, {passive: true});
-window.addEventListener('mousedown', fsMarkUserScroll, true);
-window.addEventListener('keydown', function(e){ if(e.key === ' ' || e.key.indexOf('Arrow') === 0 || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'End' || e.key === 'Home') fsMarkUserScroll(); });
-function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScrollUntil; }
+  /* ---------- Minimized filter panel (Dave, Dec 6, 2026 — fleet model) ----
+     The full filter toolbar lives in the page flow and scrolls away (and
+     back) naturally. A separate minimized panel slides down over the top
+     edge once the toolbar has scrolled past, and slides away as the
+     toolbar's home position returns — the handoff is positional only:
+     the toolbar never collapses, resizes, or leaves the flow, no scroll
+     compensation exists anywhere, and filter state is never touched.
+     (This replaces the Nov 24 single-element collapse — height
+     animations, display swaps, gesture gates, and compensation echoes —
+     wholesale, matching the Places pages.) */
   function activeFilterCount(){
     var n = 0;
     if(state.q) n++;
@@ -809,142 +794,47 @@ function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScro
   function renderFilterSummary(){
     var t = $('filtersum-text'), badge = $('filtersum-n');
     if(!t) return;
+    /* Every section is named with its selected value, defaults included
+       (Dave, Dec 6, 2026): the when section always shows its label, town
+       and host show their "All …" value at default — plus the search
+       term and the Saved toggle when active. One row: if the full
+       string is wide for a phone, the panel steps its font down rather
+       than wrapping or dropping a section. Refreshed from render(), so
+       every selection path keeps it live. */
     var parts = [WHEN_LABELS[state.when] || 'Upcoming'];
-    if(state.town) parts.push(state.town);
-    if(state.host) parts.push(state.host);
+    parts.push(state.town ? state.town : 'All Towns');
+    parts.push(state.host ? state.host : 'All Hosts');
     if(state.q) parts.push('\u201C' + state.q + '\u201D');
     if(state.savedOnly) parts.push('\u2605 Saved');
     t.textContent = parts.join(' \u00B7 ');
     var n = activeFilterCount();
     if(badge){ badge.hidden = n === 0; badge.textContent = n; }
-  }
-  var fsAnimId = 0, fsAnimating = false, fsAnimTarget = null;
-  function fsReducedMotion(){ try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
-  function finishFsState(on){
-    var tb = $('toolbar'); if(!tb) return;
-    fsAnimId++; fsAnimating = false; fsAnimTarget = null;
-    tb.classList.remove('fs-anim');
-    tb.style.height = '';
-    var sum = $('filtersum');
-    sum.classList.remove('fs-sum-in'); sum.classList.remove('fs-sum-out');
-    sum.style.opacity = '';
-    tb.classList.toggle('collapsed', on);
-    if(on) tb.classList.remove('opensticky');
-    syncStickyTop();
-  }
-  function setFiltersCollapsed(on){
-    var tb = $('toolbar'); if(!tb) return;
-    var sum = $('filtersum');
-    sum.setAttribute('aria-expanded', String(!on));
-    if(fsAnimating && fsAnimTarget === on) return;
-    if(!fsAnimating && tb.classList.contains('collapsed') === on){ syncStickyTop(); return; }
-    if(on) tb.classList.remove('opensticky');
-    if(fsReducedMotion() || !tb.offsetHeight){ finishFsState(on); return; }
-    var myId = ++fsAnimId;
-    fsAnimating = true; fsAnimTarget = on;
-    var cs = window.getComputedStyle(tb);
-    var padV = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-    if(on){
-      var startH = tb.offsetHeight;
-      tb.classList.add('fs-anim');
-      void tb.offsetHeight;
-      var targetH = sum.offsetHeight + padV;
-      tb.style.height = startH + 'px';
-      void tb.offsetHeight;
-      sum.classList.add('fs-sum-in');
-      requestAnimationFrame(function(){ sum.style.opacity = '1'; });
-      tb.style.height = targetH + 'px';
-    } else {
-      var fromH = tb.offsetHeight;
-      tb.classList.remove('collapsed');
-      tb.style.height = '';
-      var fullH = tb.offsetHeight;
-      tb.classList.add('fs-anim');
-      tb.style.height = fromH + 'px';
-      void tb.offsetHeight;
-      sum.classList.add('fs-sum-out');
-      requestAnimationFrame(function(){ sum.style.opacity = '0'; });
-      tb.style.height = fullH + 'px';
+    var bar = $('filtersum');
+    if(bar){
+      bar.classList.remove('fs-fit1'); bar.classList.remove('fs-fit2');
+      if(t.scrollWidth > t.clientWidth) bar.classList.add('fs-fit1');
+      if(t.scrollWidth > t.clientWidth) bar.classList.add('fs-fit2');
     }
-    var done = function(){ if(myId === fsAnimId) finishFsState(on); };
-    var h = function(e){ if(e.propertyName === 'height'){ tb.removeEventListener('transitionend', h); done(); } };
-    tb.addEventListener('transitionend', h);
-    setTimeout(done, 450);
   }
-  function fsInstantExpand(){
-    var tb = $('toolbar'); if(!tb) return;
-    finishFsState(false);
-    var sum = $('filtersum'); if(sum) sum.setAttribute('aria-expanded', 'true');
-  }
-  function onFilterScroll(){
-    if(fsTicking) return;
-    fsTicking = true;
+  var mbTicking = false;
+  function onMinibarScroll(){
+    if(mbTicking) return;
+    mbTicking = true;
     requestAnimationFrame(function(){
-      fsTicking = false;
-      var tb = $('toolbar'); if(!tb) return;
-      var y = window.scrollY || 0, collapsed = tb.classList.contains('collapsed');
-      var goingUp = y < fsLastY - 4; fsLastY = y;
-      if(y < 40){ fsManualOpen = false; tb.classList.remove('opensticky'); if(collapsed) fsInstantExpand(); fsHomeBottom = tb.offsetTop + tb.offsetHeight; }
-      else if(collapsed && goingUp && fsHomeBottom && y < fsHomeBottom && fsCollapseAllowed()){
-      /* Scrolling back up (Dave, Dec 6, 2026): restore the full block in
-         flow as soon as its home position approaches — instantly, with no
-         height animation (on iOS the animated reveal was deferred until
-         the content above finished painting, so the pills popped in late,
-         after the tiles were drawn) — and compensate the scroll by the
-         growth, so the content in view doesn't jump and the block then
-         scrolls into view naturally with the page. Guarded like a manual
-         opening so it can't re-collapse until the reader scrolls well
-         back down. */
-        var h0 = tb.offsetHeight;
-        fsInstantExpand();
-        var dh = tb.offsetHeight - h0;
-        fsManualOpen = true; fsExpandAt = Date.now();
-        if(dh > 0){ fsProgScrollUntil = Date.now() + 400; window.scrollTo(0, y + dh); }
-        fsExpandY = window.scrollY || 0; fsLastY = fsExpandY;
-      }
-      else if(!collapsed && !fsManualOpen){
-        if(window.getComputedStyle(tb).position === 'sticky'){
-          if(y > 160 && fsCollapseAllowed()) setFiltersCollapsed(true);
-        } else if(tb.getBoundingClientRect().bottom <= 1 && fsCollapseAllowed()){
-          /* Phone layout (Dave, Nov 29, 2026 — same fix as the Places pages,
-             Gold commit 133ad75): the expanded toolbar is position:static on
-             phones and 925px tall, with the town chips ~1,000px down the
-             page, so the old y>160 trigger folded it away before the reader
-             ever reached the chips — and switching a partially scrolled
-             static block to sticky mid-animation yanked the first event
-             card to the top. On the static layout, collapse only once the
-             whole toolbar has scrolled past, instantly and with scroll
-             compensation, so the content under the reader's eyes never moves. */
-          var h0 = tb.offsetHeight;
-          finishFsState(true);
-          var sumEl = $('filtersum');
-          if(sumEl) sumEl.setAttribute('aria-expanded', 'false');
-          renderFilterSummary();
-          fsProgScrollUntil = Date.now() + 400; /* the compensation echo is not a user scroll-up */
-          window.scrollTo(0, Math.max(0, y - (h0 - tb.offsetHeight)));
-        }
-      }
-      else if(!collapsed && fsManualOpen){
-        if(Date.now() - fsExpandAt < 900) fsExpandY = y; /* expansion still settling (anchoring) — track the baseline, never re-collapse yet */
-        else if(y > fsExpandY + 240 && fsCollapseAllowed()){ fsManualOpen = false; setFiltersCollapsed(true); }
-      }
+      mbTicking = false;
+      var tb = $('toolbar'), bar = $('filtersum');
+      if(!tb || !bar) return;
+      var bottom = tb.getBoundingClientRect().bottom;
+      if(bottom <= 72) bar.classList.add('show');
+      else if(bottom > 140) bar.classList.remove('show');
     });
   }
-  window.addEventListener('scroll', onFilterScroll, {passive: true});
-  window.addEventListener('touchmove', onFilterScroll, {passive: true});
-  /* Restore checks also run mid-drag (above): iOS can hold scroll events
-     until momentum ends, which made every scroll-driven restore late. */
-  requestAnimationFrame(function(){ var t0 = $('toolbar'); if(t0 && !t0.classList.contains('collapsed')) fsHomeBottom = t0.offsetTop + t0.offsetHeight; });
+  window.addEventListener('scroll', onMinibarScroll, {passive: true});
+  window.addEventListener('touchmove', onMinibarScroll, {passive: true});
   $('filtersum').addEventListener('click', function(){
-    fsManualOpen = true;
-    fsExpandAt = Date.now();
-    fsExpandY = window.scrollY || 0;
-    setFiltersCollapsed(false);
-    $('toolbar').classList.add('opensticky');
-    /* Baseline AFTER the expansion settles: growing the toolbar makes the
-       browser adjust scrollY (scroll anchoring) by roughly the growth —
-       capturing the baseline before that re-collapsed the bar instantly. */
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){ fsExpandY = window.scrollY || 0; }); });
+    var tb = $('toolbar'); if(!tb) return;
+    var y = tb.getBoundingClientRect().top + (window.scrollY || 0);
+    window.scrollTo({top: Math.max(0, y - 8), behavior: 'smooth'});
   });
 
   /* ---------- Detail sheet ---------- */
@@ -1224,23 +1114,15 @@ function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScro
     if(tb) tb.scrollIntoView({ behavior:'smooth', block:'start' });
   }
   function scrollToResults(){
-    var tb = $('toolbar');
-    /* Filter-change reset (Dave, Nov 27, 2026; collapse behavior superseded
-       Dec 6, 2026): a filter change lands the reader on the FIRST item of
-       the new result set, measured against the filter block AS IT IS — a
-       selection never collapses it (Dave, Dec 6, 2026: collapse answers
-       only to the reader's own scrolling). Search typing and the search
-       clear button deliberately never call this. */
-    /* Dec 6, 2026 (Dave): a selection leaves the filter block exactly as
-       it is — no forced collapse here. The scroll below is programmatic,
-       so it runs inside a suppression window that keeps the scroll handler
-       from mistaking it for the reader's own scrolling. */
-    fsUserScrollSeen = false; fsProgScrollUntil = Date.now() + 1200;
+    /* Filter-change reset (Dave, Nov 27, 2026): a filter change lands
+       the reader on the FIRST item of the new result set. The toolbar
+       stays in the flow (Dec 6, 2026 fleet model); the minimized panel
+       overlays the top edge once the toolbar has scrolled away, so
+       leave room for it above the first card. Search typing and the
+       search clear button deliberately never call this. */
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
       var main = $('results'); if(!main) return;
-      var sticky = tb && window.getComputedStyle(tb).position==='sticky';
-      var offset = sticky ? tb.getBoundingClientRect().height : 0;
-      var y = main.getBoundingClientRect().top + window.scrollY - offset - 8;
+      var y = main.getBoundingClientRect().top + window.scrollY - 68;
       window.scrollTo(0, Math.max(0, y));
     }); });
   }
@@ -1395,7 +1277,7 @@ function fsCollapseAllowed(){ return fsUserScrollSeen && Date.now() > fsProgScro
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061448';
+var BUILD = '202612061701';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
