@@ -537,6 +537,16 @@ html{overscroll-behavior-y:none}
     if(!loc) return '';
     var m = loc.match(/,\s*([A-Za-z .']+?),\s*CA\b/);
     if(m){ var t = m[1].trim(); return t==='Mt Aukum' ? 'Mount Aukum' : t; }
+    /* Trailing-segment match (Dec 8, 2026): a location ending in a Gold
+       Country town with no ", CA" suffix — "Yosemite Mountain Sugar Pine
+       Railroad, Fish Camp", "Railtown 1897, Jamestown" — still names its
+       town. Exact segment equality against GOLD_TOWNS, so a venue segment
+       can't false-match. Without this, 36 published events carried no
+       town at all, and under a host filter whose events were all in that
+       form (Yosemite Mountain Sugar Pine Railroad) the Towns row emptied
+       to just "All towns" — Dave's Dec 8 catch. */
+    var seg = loc.split(',').pop().trim();
+    if(GOLD_TOWNS[seg]) return seg;
     for(var i=0;i<KNOWN_TOWNS.length;i++){
       if(loc.indexOf(KNOWN_TOWNS[i]) !== -1) return KNOWN_TOWNS[i]==='Mt Aukum' ? 'Mount Aukum' : KNOWN_TOWNS[i];
     }
