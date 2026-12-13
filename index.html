@@ -883,9 +883,16 @@ html{overscroll-behavior-y:none}
   window.addEventListener('scroll', onMinibarScroll, {passive: true});
   window.addEventListener('touchmove', onMinibarScroll, {passive: true});
   $('filtersum').addEventListener('click', function(){
-    var tb = $('toolbar'); if(!tb) return;
-    var y = tb.getBoundingClientRect().top + (window.scrollY || 0);
-    window.scrollTo({top: Math.max(0, y - 8), behavior: 'smooth'});
+    /* Panel tap lands in the search box (Dave, Dec 13, 2026): focus
+       first, inside the tap gesture so iOS raises the keyboard, then
+       glide so the search box sits at the viewport top — the landing
+       scrollToResults uses on filter changes. preventScroll keeps the
+       focus itself from jumping the page. */
+    var q = $('q'); if(!q) return;
+    q.focus({preventScroll: true});
+    var sb = $('searchbox');
+    var y = (sb || q).getBoundingClientRect().top + (window.scrollY || 0);
+    window.scrollTo({top: Math.max(0, y), behavior: 'smooth'});
   });
 
   /* ---------- Detail sheet ---------- */
@@ -1328,7 +1335,7 @@ html{overscroll-behavior-y:none}
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612131724';
+var BUILD = '202612131747';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
