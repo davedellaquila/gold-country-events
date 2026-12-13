@@ -403,8 +403,10 @@ var CATS = [
   {id:'bbq', label:'BBQ'},
   {id:'breweries', label:'Breweries'},
   {id:'burger',label:'Burger joints'},
+  {id:'cafes', label:'Cafes'},
   {id:'chinese', label:'Chinese'},
   {id:'food',  label:'Food, drink & stays'},
+  {id:'grills', label:'Grills'},
   {id:'marker',label:'Historical markers'},
   {id:'italian', label:'Italian'},
   {id:'lakes', label:'Lakes'},
@@ -463,6 +465,24 @@ function isSteakhouse(r){
   if(/prime rib|chophouse|steak house/i.test(t)) return true;
   if(/steakhouse/i.test(t) && !/steakhouse[^.!?]{0,60}burgers?\b/i.test(t)) return true;
   return false;
+}
+/* Cafes + Grills (Dave, Dec 13, 2026): two more signal-based food pills.
+   Cafes = "cafe/café" in the name or the write-up — a clean signal, per
+   Dave. Grills = "Grill/Grille" in the name, or a bar-and-grill character
+   in the write-up ("bar and grill" / "bar & grill"); a bare grill mention
+   (a steakhouse's charcoal grill) does NOT qualify. Both pills are for
+   eating places — food-category records only — so a historical sight
+   whose text remembers a cafe (Frank's Place, closed) stays out. */
+var CAFE_RE = /caf[eé]/i;
+function isCafe(r){
+  if(r._cat!=='food') return false;
+  if(CAFE_RE.test(r.name||'')) return true;
+  return CAFE_RE.test(r.short_description||'');
+}
+function isGrill(r){
+  if(r._cat!=='food') return false;
+  if(/grill/i.test(r.name||'')) return true;
+  return /bar\s*(?:and|&)\s*grill/i.test(r.short_description||'');
 }
 /* Scenic overlooks + Marked pullouts (Dave, Nov 27, 2026): two sights-side
    pills. Overlook = a designated scenic overlook / vista / observation site
@@ -571,6 +591,8 @@ var TAGFNS = {
   asian: isAsian,
   italian: isItalian,
   steakhouse: isSteakhouse,
+  cafes: isCafe,
+  grills: isGrill,
   bbq: isBBQ,
   breweries: isBrewery,
   sandwiches: isSandwich,
@@ -582,7 +604,7 @@ var TAGFNS = {
   other: function(r){
     if(r._cat!=='food') return false;
     for(var t in TAGS){ if(TAGS[t][r.slug]) return false; }
-    return !isChinese(r) && !isAsian(r) && !isItalian(r) && !isSteakhouse(r) && !isBBQ(r) && !isSandwich(r) && !isBrewery(r);
+    return !isChinese(r) && !isAsian(r) && !isItalian(r) && !isSteakhouse(r) && !isBBQ(r) && !isSandwich(r) && !isBrewery(r) && !isCafe(r) && !isGrill(r);
   }
 };
 function inCat(r, cat){
@@ -875,7 +897,7 @@ function facetTowns(){
   return counts;
 }
 function renderPills(){
-  var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, bbq:0, sandwiches:0, poi:0, other:0, overlooks:0, pullouts:0, lakes:0, waterfalls:0, breweries:0};
+  var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, cafes:0, grills:0, bbq:0, sandwiches:0, poi:0, other:0, overlooks:0, pullouts:0, lakes:0, waterfalls:0, breweries:0};
   rows.forEach(function(r){ if(!passesExcept(r, 'cat')) return; counts.all++; counts[r._cat]++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
   var html='';
   CATS.forEach(function(c){
@@ -1891,7 +1913,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612131754';
+var BUILD = '202612131803';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
