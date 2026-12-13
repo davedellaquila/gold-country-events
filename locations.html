@@ -127,7 +127,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
 .towns{margin-top:8px}
 .towns button{font-size:12.5px;min-height:34px;padding:6px 11px}
 .towns button.towns-toggle{border-style:dashed;font-weight:600}
-/* Towns | Counties toggle (Dave, Nov 29, 2026): segmented control in the towns group's warm-gray family */
+/* Counties | Towns toggle (Dave, Nov 29, 2026; item order reversed Dec 13, 2026 at Dave's word — Counties first): segmented control in the towns group's warm-gray family */
 .geotoggle{display:inline-flex;background:var(--town);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;align-items:center}
 .towns .geotoggle button{border:none;background:transparent;min-height:30px;padding:4px 12px;font-size:12.5px}
 .towns .geotoggle button:not(.active){background:transparent}
@@ -1009,7 +1009,8 @@ function nearestTowns(town, counts){
    now holds under category filters and search too, with every town still
    one tap away behind the expander. */
 
-/* Towns | Counties toggle (Dave, Nov 29, 2026): the geographic pill group
+/* Counties | Towns toggle (Dave, Nov 29, 2026; item order reversed
+   Dec 13, 2026 at Dave's word — Counties first): the geographic pill group
    has two modes. Towns mode is the original behavior; Counties mode shows
    a pill per county (region values ending in " County") with live counts.
    Picking a county filters the results AND narrows the town pills to the
@@ -1018,8 +1019,8 @@ function nearestTowns(town, counts){
    empty list. Mode + county persist with the other filters. */
 function geoToggleHTML(){
   return '<span class="geotoggle" role="group" aria-label="Browse by towns or counties">'
-    +'<button type="button" data-geo="towns" class="'+(state.geoMode==='towns'?'active':'')+'" aria-pressed="'+(state.geoMode==='towns')+'">Towns</button>'
-    +'<button type="button" data-geo="counties" class="'+(state.geoMode==='counties'?'active':'')+'" aria-pressed="'+(state.geoMode==='counties')+'">Counties</button></span>';
+    +'<button type="button" data-geo="counties" class="'+(state.geoMode==='counties'?'active':'')+'" aria-pressed="'+(state.geoMode==='counties')+'">Counties</button>'
+    +'<button type="button" data-geo="towns" class="'+(state.geoMode==='towns'?'active':'')+'" aria-pressed="'+(state.geoMode==='towns')+'">Towns</button></span>';
 }
 function wireGeoToggle(){
   townsEl.querySelectorAll('button[data-geo]').forEach(function(b){
@@ -1890,7 +1891,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612131747';
+var BUILD = '202612131754';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
