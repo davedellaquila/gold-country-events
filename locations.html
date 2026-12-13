@@ -1369,6 +1369,24 @@ function addDotMarkers(parent){
   L.circleMarker([userPos.lat, userPos.lng], {radius:7, color:'#ffffff', weight:2.5, fillColor:'#2f7cf6', fillOpacity:1, interactive:false}).addTo(parent);
 }
 function paintDot(layer){ if(!layer) return; layer.clearLayers(); addDotMarkers(layer); }
+/* Big tap targets for the list-map pins (Dave, Dec 13, 2026): the
+   visible dot stays small (radius 7), but every pin also carries an
+   invisible 42px hit circle, and a tap anywhere in it opens the
+   NEAREST pin's popup — clustered points resolve to the closest one
+   instead of whichever happens to be painted on top. */
+function openNearestPin(map, pins, latlng){
+  var best=null, bd=1e18, p=map.latLngToContainerPoint(latlng);
+  pins.forEach(function(h){ var d=p.distanceTo(map.latLngToContainerPoint(h._pinLL)); if(d<bd){ bd=d; best=h; } });
+  if(best) L.popup().setLatLng(best._pinLL).setContent(best._pinHtml).openOn(map);
+}
+function addPin(map, parent, pins, ll, html, fill){
+  L.circleMarker(ll, {radius:7, weight:2, color:'#ffffff', fillColor:fill, fillOpacity:.92, interactive:false}).addTo(parent);
+  var hit=L.circleMarker(ll, {radius:21, weight:0, color:'rgba(0,0,0,0)', fillColor:'#000000', fillOpacity:0});
+  hit._pinLL=ll; hit._pinHtml=html;
+  hit.on('click', function(e){ openNearestPin(map, pins, e.latlng); });
+  hit.addTo(parent);
+  pins.push(hit);
+}
 function noteFix(lat, lng){ userPos={lat:lat, lng:lng}; paintDot(ovDotLayer); }
 function maybeFetchFixForDot(){
   if(userPos || !navigator.geolocation) return;
@@ -1422,13 +1440,12 @@ function initOverviewMap(){
 function paintOverviewMap(){
   if(!ovMap || !ovLayer || !ovPending) return;
   ovLayer.clearLayers();
-  var pts=[];
+  var pts=[], pins=[];
   ovPending.forEach(function(r){
     if(r.latitude==null || r.longitude==null) return;
     var ll=[r.latitude, r.longitude]; pts.push(ll);
-    var m=L.circleMarker(ll, {radius:6, weight:2, color:'#ffffff', fillColor:'#9c3d1e', fillOpacity:.92});
-    m.bindPopup('<b>'+esc(r.name)+'</b>'+(r.city ? '<br>'+esc(r.city) : '')+'<br><a href="#/place/'+encodeURIComponent(r.slug)+'">View details &rarr;</a>');
-    m.addTo(ovLayer);
+    var html='<b>'+esc(r.name)+'</b>'+(r.city ? '<br>'+esc(r.city) : '')+'<br><a href="#/place/'+encodeURIComponent(r.slug)+'">View details &rarr;</a>';
+    addPin(ovMap, ovLayer, pins, ll, html, '#9c3d1e');
   });
   window.__ovPins=pts.length;
   if(pts.length===1) ovMap.setView(pts[0], 13, {animate:false});
@@ -1513,13 +1530,12 @@ function openOverviewViewer(){
   fsMap=L.map(el, {scrollWheelZoom:true}).setView(ovMap.getCenter(), ovMap.getZoom());
   fsMap.zoomControl.setPosition('bottomleft');
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'\u00a9 OpenStreetMap contributors'}).addTo(fsMap);
-  var pts=[];
+  var pts=[], pins=[];
   (ovPending||[]).forEach(function(r){
     if(r.latitude==null || r.longitude==null) return;
     var ll=[r.latitude, r.longitude]; pts.push(ll);
-    var m=L.circleMarker(ll, {radius:6, weight:2, color:'#ffffff', fillColor:'#9c3d1e', fillOpacity:.92});
-    m.bindPopup('<b>'+esc(r.name)+'</b>'+(r.city ? '<br>'+esc(r.city) : '')+'<br><a href="#/place/'+encodeURIComponent(r.slug)+'">View details &rarr;</a>');
-    m.addTo(fsMap);
+    var html='<b>'+esc(r.name)+'</b>'+(r.city ? '<br>'+esc(r.city) : '')+'<br><a href="#/place/'+encodeURIComponent(r.slug)+'">View details &rarr;</a>';
+    addPin(fsMap, fsMap, pins, ll, html, '#9c3d1e');
   });
   addDotMarkers(fsMap);
   if(pts.length===1) fsMap.setView(pts[0], 13, {animate:false});
@@ -1913,7 +1929,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612131803';
+var BUILD = '202612131824';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
