@@ -168,6 +168,15 @@
   .chip .n{color:var(--muted);font-weight:600;margin-left:4px;font-size:12.5px}
   .chip[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
   .chip[aria-pressed="true"] .n{color:inherit;opacity:.65}
+  /* Zero-count quieting (Places standard, Dec 13, 2026): a pill whose
+     faceted count is 0 renders at 55% but stays fully tappable; a
+     selected zero pill renders at full strength. */
+  .chip.zero{opacity:.55}
+  .chip.zero[aria-pressed="true"]{opacity:1}
+  #when button.zero{opacity:.55}
+  #when button.zero[aria-pressed="true"]{opacity:1}
+  .state .escapes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  .state .escapes .btn{margin:0}
   .clearall{border:none;background:none;color:var(--rust);font-weight:700;font-size:14px;
     cursor:pointer;padding:8px 10px;min-height:40px;text-decoration:underline;text-underline-offset:3px}
 
@@ -368,6 +377,7 @@ html{overscroll-behavior-y:none}
           List</button>
       </div>
     </div>
+    <div class="towns" id="towns"><span class="towns-label">Towns</span></div>
     <div class="seg" id="when" role="group" aria-label="Filter by date">
       <button type="button" data-when="upcoming" aria-pressed="true">Upcoming</button>
       <button type="button" data-when="next7" aria-pressed="false">Next 7 days</button>
@@ -376,7 +386,6 @@ html{overscroll-behavior-y:none}
       <button type="button" data-when="past" aria-pressed="false">Past events</button>
     </div>
     <div class="seg savedseg" role="group" aria-label="Saved events"><button type="button" id="saved-pill" aria-pressed="false">★ Saved</button></div>
-    <div class="towns" id="towns"><span class="towns-label">Towns</span></div>
     <div class="mappref" role="group" aria-label="Preferred map app"><span class="mappref-label">Maps:</span><button type="button" data-mappref="google" aria-pressed="true">Google Maps</button><button type="button" data-mappref="apple" aria-pressed="false">Apple Maps</button><button type="button" data-mappref="osm" aria-pressed="false">OpenStreetMap</button></div>
   </div>
 
@@ -624,7 +633,8 @@ html{overscroll-behavior-y:none}
     });
     Array.prototype.forEach.call(document.querySelectorAll('#when button'), function(b){
       var w = b.getAttribute('data-when');
-      b.innerHTML = esc(WHEN_LABELS[w] || w) + (counts[w] ? '<span class="n">' + counts[w] + '</span>' : '');
+      b.innerHTML = esc(WHEN_LABELS[w] || w) + '<span class="n">' + (counts[w]||0) + '</span>';
+      b.classList.toggle('zero', !counts[w]);
     });
   }
 
@@ -715,13 +725,41 @@ html{overscroll-behavior-y:none}
 
     if(!rows.length) return;
     if(!out.length){
+      /* Places-standard empty state (Dec 13, 2026): name the filters that
+         produced the empty set, offer a one-tap escape per filter, and
+         floor the results area so the filter-change scroll can complete
+         on tall viewports (the Places zero-scroll clamp fix). */
+      var blockers = [], escapes = '';
+      if(state.q){ blockers.push('search \u201c' + state.q + '\u201d'); escapes += '<button class="btn ghost" data-empty="q" type="button">Clear search</button>'; }
+      if(state.town){ blockers.push('town: ' + state.town); escapes += '<button class="btn ghost" data-empty="town" type="button">All towns</button>'; }
+      if(state.host){ blockers.push('host: ' + state.host); escapes += '<button class="btn ghost" data-empty="host" type="button">All hosts</button>'; }
+      if(state.when !== 'upcoming'){ blockers.push('dates: ' + (WHEN_LABELS[state.when] || state.when)); escapes += '<button class="btn ghost" data-empty="when" type="button">All dates</button>'; }
+      if(state.savedOnly){ blockers.push('saved only'); escapes += '<button class="btn ghost" data-empty="saved" type="button">Show all events</button>'; }
       resultsEl.innerHTML = '<div class="state"><h2>Nothing matches those filters</h2>'
-        + '<p>Try a different search, town, or date range — or clear everything and browse the full calendar.</p>'
-        + '<button class="btn" id="state-clear" type="button">Clear all filters</button></div>';
+        + '<p>Held back by: ' + esc(blockers.join(' · ') || 'the current filters') + '. Lift one and the calendar comes back:</p>'
+        + '<div class="escapes">' + escapes + '<button class="btn" data-empty="all" type="button">Clear all filters</button></div></div>';
       moreWrap.innerHTML = '';
-      var b = $('state-clear'); if(b) b.addEventListener('click', clearAll);
+      var sb = $('searchbox');
+      if(sb && resultsEl){
+        var qTop = sb.getBoundingClientRect().top + window.scrollY;
+        var gTop = resultsEl.getBoundingClientRect().top + window.scrollY;
+        resultsEl.style.minHeight = Math.max(0, qTop + window.innerHeight - gTop) + 'px';
+      }
+      Array.prototype.forEach.call(resultsEl.querySelectorAll('[data-empty]'), function(b){
+        b.addEventListener('click', function(){
+          var k = b.getAttribute('data-empty');
+          if(k === 'all'){ clearAll(); return; }
+          if(k === 'q'){ state.q=''; $('q').value=''; $('searchbox').classList.remove('has-q'); }
+          if(k === 'town'){ state.town=''; }
+          if(k === 'host'){ state.host=''; $('host').value=''; }
+          if(k === 'when'){ state.when='all'; Array.prototype.forEach.call(document.querySelectorAll('#when button'), function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-when') === 'all')); }); }
+          if(k === 'saved'){ state.savedOnly=false; }
+          state.shown = PAGE; render(); scrollToResults();
+        });
+      });
       return;
     }
+    resultsEl.style.minHeight = '';
     var slice = out.slice(0, state.shown);
     if(state.view==='grid'){
       resultsEl.innerHTML = '<div class="grid">' + slice.map(function(ev){ return cardHTML(ev, out.indexOf(ev)); }).join('') + '</div>';
@@ -1030,14 +1068,15 @@ html{overscroll-behavior-y:none}
   function buildTowns(){
     var allCounts = {};
     rows.forEach(function(ev){ if(ev.town) allCounts[ev.town]=(allCounts[ev.town]||0)+1; });
-    towns = Object.keys(allCounts).filter(function(t){ return GOLD_TOWNS[t]; }).sort(function(a,b){ return allCounts[b]-allCounts[a] || a.localeCompare(b); });
+    towns = Object.keys(allCounts).filter(function(t){ return GOLD_TOWNS[t]; }).sort(function(a,b){ return a.localeCompare(b); });
     if(state.town && !GOLD_TOWNS[state.town]) state.town = '';
     var counts = {};
     facetRows('town').forEach(function(ev){ if(ev.town) counts[ev.town]=(counts[ev.town]||0)+1; });
-    /* Hide towns with no events under the other filters (Dave, Nov 23,
-       2026); if the selected town drops to zero, clear the selection
-       gracefully rather than leaving an unexplained empty result. */
-    if(state.town && !counts[state.town]) state.town = '';
+    /* Places standard (Dec 13, 2026, superseding the Nov 23 hide-at-zero
+       rule): every town stays listed with its faceted count, zeros
+       included and quieted; a selected town is NEVER silently cleared -
+       if it reaches zero the empty state names it and offers the way
+       out, so no active filter is ever invisible. */
     var el = $('towns');
     el.innerHTML = '<span class="towns-label">Towns</span>';
     var all = document.createElement('button');
@@ -1046,10 +1085,9 @@ html{overscroll-behavior-y:none}
     all.addEventListener('click', function(){ state.town=''; state.shown=PAGE; buildTowns(); render(); scrollToResults(); });
     el.appendChild(all);
     towns.forEach(function(t){
-      if(!counts[t]) return;
       var c = document.createElement('button');
-      c.type='button'; c.className='chip';
-      c.innerHTML = esc(t) + (counts[t] ? '<span class="n">'+counts[t]+'</span>' : '');
+      c.type='button'; c.className='chip' + (counts[t] ? '' : ' zero');
+      c.innerHTML = esc(t) + '<span class="n">'+(counts[t]||0)+'</span>';
       c.setAttribute('aria-pressed', state.town===t ? 'true':'false');
       c.addEventListener('click', function(){
         state.town = state.town===t ? '' : t; state.shown=PAGE; buildTowns(); render(); scrollToResults();
@@ -1124,15 +1162,15 @@ html{overscroll-behavior-y:none}
     if(tb) tb.scrollIntoView({ behavior:'smooth', block:'start' });
   }
   function scrollToResults(){
-    /* Filter-change reset (Dave, Nov 27, 2026): a filter change lands
-       the reader on the FIRST item of the new result set. The toolbar
-       stays in the flow (Dec 6, 2026 fleet model); the minimized panel
-       overlays the top edge once the toolbar has scrolled away, so
-       leave room for it above the first card. Search typing and the
-       search clear button deliberately never call this. */
+    /* Filter-change reset (Places final form, adopted Dec 13, 2026;
+       supersedes the Nov 27 first-card landing): a filter change lands
+       with the SEARCH BOX at the top of the viewport - the masthead
+       scrolls away and the new set starts right under the search.
+       Search typing and the search clear button deliberately never
+       call this. */
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
-      var main = $('results'); if(!main) return;
-      var y = main.getBoundingClientRect().top + window.scrollY - 68;
+      var sb = $('searchbox'); if(!sb) return;
+      var y = sb.getBoundingClientRect().top + window.scrollY;
       window.scrollTo(0, Math.max(0, y));
     }); });
   }
@@ -1287,7 +1325,7 @@ html{overscroll-behavior-y:none}
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612061701';
+var BUILD = '202612131709';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
