@@ -1316,10 +1316,20 @@ html{overscroll-behavior-y:none}
         var r=$('retry'); if(r) r.addEventListener('click', load);
       });
   }
-  /* Deep link: ?q= pre-fills the search (the locations browser links here) */
+  /* Deep link: ?q= pre-fills the search (the locations browser links here).
+     A deep-link landing starts clean (fixed Dec 13, 2026): the persisted
+     town/host/date/saved filters from an earlier visit silently combined
+     with the search and hid the linked venue's events — a landing from a
+     place page with an old town filter still set showed an empty list for
+     the venue's host. The link's intent governs: keep the search, clear
+     the rest, dates back to Upcoming. */
   try{
     var dq = new URLSearchParams(window.location.search).get('q');
-    if(dq){ $('q').value = dq; state.q = dq; $('searchbox').classList.add('has-q'); }
+    if(dq){
+      $('q').value = dq; state.q = dq; $('searchbox').classList.add('has-q');
+      state.town=''; state.host=''; state.when='upcoming'; state.savedOnly=false;
+      var hs=$('host'); if(hs) hs.value='';
+    }
   }catch(e){}
   load();
   syncStickyTop();
@@ -1335,7 +1345,7 @@ html{overscroll-behavior-y:none}
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612131747';
+var BUILD = '202612140328';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
