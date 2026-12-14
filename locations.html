@@ -544,7 +544,7 @@ function isBBQ(r){ return !!BBQ_SLUGS[r.slug]; }
    sandwich), so the pill is a verified slug set, BBQ_SLUGS style.
    Crazy Eddie's files here at Dave's direction: its BBQ is a streak,
    not its identity, so it is deliberately NOT in BBQ_SLUGS. */
-var SANDWICH_SLUGS = { 'crazy-eddies-panini-grill': 1, 'pickled-porch-cafe': 1, 'bertucellis-la-villa-delicatessen': 1, 'sprouts-cafe': 1 };
+var SANDWICH_SLUGS = { 'crazy-eddies-panini-grill': 1, 'pickled-porch-cafe': 1, 'bertucellis-la-villa-delicatessen': 1, 'sprouts-cafe': 1, 'mad-dog-cafe-and-market': 1 };
 function isSandwich(r){ return !!SANDWICH_SLUGS[r.slug]; }
 /* Breweries (Dave, Dec 12, 2026): a food-side pill for places that brew
    their own beer — brewpubs, microbreweries and brewery taprooms, verified
@@ -1929,7 +1929,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612131921';
+var BUILD = '202612140311';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
