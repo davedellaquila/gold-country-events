@@ -411,6 +411,7 @@ var CATS = [
   {id:'italian', label:'Italian'},
   {id:'lakes', label:'Lakes'},
   {id:'pullouts', label:'Marked pullouts'},
+  {id:'mexican', label:'Mexican'},
   {id:'other', label:'Other'},
   {id:'pizza', label:'Pizza joints'},
   {id:'poi', label:'Points of interest'},
@@ -483,6 +484,21 @@ function isGrill(r){
   if(r._cat!=='food') return false;
   if(/grill/i.test(r.name||'')) return true;
   return /bar\s*(?:and|&)\s*grill/i.test(r.short_description||'');
+}
+/* Mexican (Dave, Dec 13, 2026): a signal-based food pill on the Cafes/
+   Grills standard. Name signals: Mexican (incl. the accented Méxican),
+   Taqueria, Cantina. Write-up signals must ESTABLISH the place as a
+   Mexican restaurant — "Mexican restaurant / fast-casual / food /
+   cuisine / kitchen", "family-run Mexican", a taqueria, a taco truck.
+   A bare mention does not qualify: a fusion pizzeria's al pastor pizza,
+   a buffet's Mexican station, a tavern's tacos, and the Taco Bell chain
+   record all stay out (checked against the full food list, Dec 13). */
+var MEX_NAME_RE = /m[eé]xican|taqueria|cantina/i;
+var MEX_FOOD_RE = /mexican (restaurant|fast-casual|food|cuisine|kitchen|taco)|family-run mexican|taqueria|taco truck/i;
+function isMexican(r){
+  if(r._cat!=='food') return false;
+  if(MEX_NAME_RE.test(r.name||'')) return true;
+  return MEX_FOOD_RE.test(r.short_description||'');
 }
 /* Scenic overlooks + Marked pullouts (Dave, Nov 27, 2026): two sights-side
    pills. Overlook = a designated scenic overlook / vista / observation site
@@ -593,6 +609,7 @@ var TAGFNS = {
   steakhouse: isSteakhouse,
   cafes: isCafe,
   grills: isGrill,
+  mexican: isMexican,
   bbq: isBBQ,
   breweries: isBrewery,
   sandwiches: isSandwich,
@@ -604,7 +621,7 @@ var TAGFNS = {
   other: function(r){
     if(r._cat!=='food') return false;
     for(var t in TAGS){ if(TAGS[t][r.slug]) return false; }
-    return !isChinese(r) && !isAsian(r) && !isItalian(r) && !isSteakhouse(r) && !isBBQ(r) && !isSandwich(r) && !isBrewery(r) && !isCafe(r) && !isGrill(r);
+    return !isChinese(r) && !isAsian(r) && !isItalian(r) && !isSteakhouse(r) && !isBBQ(r) && !isSandwich(r) && !isBrewery(r) && !isCafe(r) && !isGrill(r) && !isMexican(r);
   }
 };
 function inCat(r, cat){
@@ -933,7 +950,7 @@ function facetTowns(){
   return counts;
 }
 function renderPills(){
-  var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, cafes:0, grills:0, bbq:0, sandwiches:0, poi:0, other:0, overlooks:0, pullouts:0, lakes:0, waterfalls:0, breweries:0};
+  var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, cafes:0, grills:0, mexican:0, bbq:0, sandwiches:0, poi:0, other:0, overlooks:0, pullouts:0, lakes:0, waterfalls:0, breweries:0};
   rows.forEach(function(r){ if(!passesExcept(r, 'cat')) return; counts.all++; counts[r._cat]++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
   var html='';
   CATS.forEach(function(c){
@@ -1965,7 +1982,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612140328';
+var BUILD = '202612140332';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
