@@ -1158,9 +1158,24 @@ function renderCountyPills(){
   });
 }
 function renderTowns(){
+  /* County drill-down (Dave, Dec 14, 2026): while a county filter is
+     active, the towns row lists ONLY the towns inside the selected
+     county \u2014 out-of-county towns are not listed at all. A selected
+     town that falls outside the county is cleared here rather than left
+     as an invisible active filter; the summary line and the clear chips
+     show the cleared state. With no county picked, every town lists. */
+  if(state.county && state.town){
+    var townInCounty=false;
+    rows.forEach(function(r){ if(r.city===state.town && r.region===state.county) townInCounty=true; });
+    if(!townInCounty){ state.town=''; saveState(); }
+  }
   if(state.geoMode==='counties'){ renderCountyPills(); return; }
   var counts=facetTowns();
-  rows.forEach(function(r){ if(r.city && !(r.city in counts)) counts[r.city]=0; });
+  if(state.county){
+    rows.forEach(function(r){ if(r.city && r.region===state.county && !(r.city in counts)) counts[r.city]=0; });
+  } else {
+    rows.forEach(function(r){ if(r.city && !(r.city in counts)) counts[r.city]=0; });
+  }
   var names=Object.keys(counts).sort();
   var byCount=names.slice().sort(function(a,b){ return counts[b]-counts[a] || (a<b?-1:1); });
   var mainGroup=byCount.slice(0, TOWN_CAP);
@@ -2032,7 +2047,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612140402';
+var BUILD = '202612141623';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
