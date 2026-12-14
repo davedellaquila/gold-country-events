@@ -845,11 +845,47 @@ function loadEvents(){
 }
 function applyEvents(events){
   var evs = events.map(function(ev){ return {ev:ev, hn:normName(ev.host_org), ln:normName(ev.location)}; });
+  /* Place->event matching (fixed Dec 13, 2026): a place claims an event only
+     on an exact host/location name, a whole-phrase containment of a multi-word
+     place name in the location, the location as a prefix of the place name,
+     or — for one-word TOWN names (a word that is some record's city) — a
+     whole-word occurrence not followed by a street suffix. The old bare
+     substring clause matched "Grounds" inside every "Fairgrounds" in the
+     database, "Washington" on Sonora's Washington St, and "Memorial" at
+     Ione's memorial arenas. */
+  var cityWords={};
+  rows.forEach(function(r){ var c=normName(r.city); if(c && c.indexOf(' ')===-1) cityWords[c]=1; });
+  function phraseIn(hay, needle){
+    var i=hay.indexOf(needle);
+    while(i>-1){
+      var j=i+needle.length;
+      if((i===0||hay.charAt(i-1)===' ') && (j===hay.length||hay.charAt(j)===' ')) return true;
+      i=hay.indexOf(needle, i+1);
+    }
+    return false;
+  }
+  var STREET={st:1,street:1,rd:1,road:1,ave:1,avenue:1,blvd:1,dr:1,drive:1,ln:1,lane:1,ct:1,court:1,hwy:1,highway:1,way:1};
+  function townWordIn(ln, w){
+    var i=ln.indexOf(w);
+    while(i>-1){
+      var j=i+w.length;
+      if((i===0||ln.charAt(i-1)===' ') && (j===ln.length||ln.charAt(j)===' ')){
+        var nxt = j<ln.length ? ln.slice(j+1).split(' ')[0] : '';
+        if(!STREET[nxt]) return true;
+      }
+      i=ln.indexOf(w, i+1);
+    }
+    return false;
+  }
   evByLoc={};
   rows.forEach(function(r){
     var rn=r._nn; if(!rn) return;
+    var rnWords=rn.split(' ').length;
     evs.forEach(function(x){
-      var match = (x.hn && x.hn===rn) || (x.ln && (x.ln===rn || (rn.length>=8 && x.ln.indexOf(rn)===0) || (x.ln.length>=8 && rn.indexOf(x.ln)===0) || x.ln.indexOf(rn)>-1));
+      var match = (x.hn && x.hn===rn) || (x.ln && (x.ln===rn
+        || (rnWords>=2 && phraseIn(x.ln, rn))
+        || (x.ln.length>=8 && x.ln.split(' ').length>=2 && rn.indexOf(x.ln)===0 && (rn.length===x.ln.length || rn.charAt(x.ln.length)===' '))
+        || (rnWords===1 && cityWords[rn] && townWordIn(x.ln, rn))));
       if(match){ (evByLoc[r.slug]=evByLoc[r.slug]||[]).push(x.ev); }
     });
   });
@@ -1929,7 +1965,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612140311';
+var BUILD = '202612140328';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
