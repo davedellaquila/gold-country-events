@@ -93,7 +93,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
 .nearfilter[aria-pressed="true"]{background:var(--rust);color:#fff;border-color:var(--rust)}
 .drivefilter{min-height:38px;padding:8px 13px;border-radius:999px;border:1px solid var(--rust);background:transparent;color:var(--rust);font-weight:600;cursor:pointer;font-family:Inter,sans-serif;font-size:13.5px}
 .drivefilter[aria-pressed="true"]{background:var(--rust);color:#fff;border-color:var(--rust)}
-.drivenote{font-family:Inter,sans-serif;font-size:13px;color:var(--muted);margin:8px 2px 0}
+.drivenote{font-family:Inter,sans-serif;font-size:13px;color:var(--muted);margin:14px 2px 0;text-align:center}
 body.drive .card h3{font-size:31px}
 body.drive .card .meta{font-size:15px}
 body.drive .card .meta .dist{font-size:19px}
@@ -107,6 +107,9 @@ body.drive .nearbar button{min-height:44px;font-size:15px;padding:8px 16px}
 .drive-feature .df-area{font-family:Inter,sans-serif;font-size:16px;color:var(--muted);margin:2px 0 0}
 .drive-feature .df-desc{font-size:19px;line-height:1.45;margin:10px 0 0;color:var(--ink)}
 .drive-feature .df-hint{font-family:Inter,sans-serif;font-size:13px;color:var(--muted);margin:10px 0 0}
+.drive-feature .df-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.drive-feature .df-btn{min-height:48px;padding:10px 20px;border-radius:999px;border:1.5px solid var(--rust);background:transparent;color:var(--rust);font-weight:700;cursor:pointer;font-family:Inter,sans-serif;font-size:16.5px;text-decoration:none;display:inline-flex;align-items:center}
+.coming-up{font-family:Inter,sans-serif;font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--rust);margin:18px 2px 4px}
 .nearbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .nearbar[hidden]{display:none}
 .nearbar-label{font-family:Inter,sans-serif;font-size:13px;color:var(--muted);font-weight:600}
@@ -309,12 +312,13 @@ html{overscroll-behavior-y:none}
     <div class="visitedbar" id="visitedbar"><strong id="visited-count">Visited 0 of 0</strong><div class="visited-progress-track"><div class="visited-progress-fill" id="visited-fill"></div></div><button type="button" class="hidevisited" id="hide-visited" aria-pressed="false">Hide visited</button><button type="button" class="savfilter" id="saved-only" aria-pressed="false">★ Saved</button><button type="button" class="nearfilter" id="near-me" aria-pressed="false">📍 Near me</button><button type="button" class="drivefilter" id="drive-mode" aria-pressed="false">🚗 Drive</button></div>
     <div class="nearbar" id="nearbar" hidden><span class="nearbar-label">Within:</span><button type="button" data-near-radius="5">5 mi</button><button type="button" data-near-radius="10">10 mi</button><button type="button" data-near-radius="25">25 mi</button><button type="button" data-near-radius="50">50 mi</button><button type="button" data-near-radius="nearest">Nearest 50</button></div>
     <p class="nearmsg" id="near-msg" hidden></p>
-    <p class="drivenote" id="drive-note" hidden>Drive mode is live while this page is open — iOS pauses location updates when the app is in the background, so keep the page up while you roll.</p>
     <div class="count" id="count" aria-live="polite"></div>
   </div>
   <section id="drive-feature" class="drive-feature" hidden></section>
+  <h2 id="coming-up" class="coming-up" hidden>Coming up</h2>
   <div class="grid" id="grid"><p class="empty" id="loading">Loading places…</p></div>
   <div class="morewrap"><button class="more-btn hidden" id="more" type="button">Show more places</button></div>
+  <p class="drivenote" id="drive-note" hidden>Drive mode is live while this page is open — iOS pauses location updates when the app is in the background, so keep the page up while you roll.</p>
   <section class="ovmap-wrap" id="ovmap-wrap" aria-label="Map of the places in the current view">
     <h2 class="ovmap-h">Map of these places</h2>
     <p class="ovmap-cap" id="ovmap-cap">The map loads as you scroll to it.</p>
@@ -793,6 +797,7 @@ function stopDriveWatch(){
   if(state.drive){ state.drive=false; saveState(); }
   updateNearUI();
   var df=$('drive-feature'); if(df){ df.hidden=true; df.innerHTML=''; df.onclick=null; }
+  var cu=$('coming-up'); if(cu) cu.hidden=true;
 }
 function setDrive(on){
   if(on){ state.drive=true; saveState(); updateNearUI(); startDriveWatch(); }
@@ -800,7 +805,8 @@ function setDrive(on){
 }
 function renderDriveFeature(list){
   var el=$('drive-feature'); if(!el) return;
-  if(!state.drive || !state.near || !nearPos || !list || !list.length || list[0]._dist==null){ el.hidden=true; el.innerHTML=''; el.onclick=null; return; }
+  var cu=$('coming-up');
+  if(!state.drive || !state.near || !nearPos || !list || !list.length || list[0]._dist==null){ el.hidden=true; el.innerHTML=''; el.onclick=null; if(cu) cu.hidden=true; return; }
   var r=list[0];
   var area=[r.city, r.region].filter(Boolean).join(' \u00B7 ');
   var desc=r.long_description || r.short_description || '';
@@ -809,9 +815,13 @@ function renderDriveFeature(list){
     +'<div class="df-dist">\uD83D\uDCCD '+fmtDist(r._dist)+' mi away</div>'
     +(area?'<p class="df-area">'+esc(area)+'</p>':'')
     +(desc?'<p class="df-desc">'+esc(desc)+'</p>':'')
+    +'<div class="df-actions"><button type="button" class="df-btn" id="df-save">'+(savedSet[r.slug]?'\u2605 Saved':'\u2606 Save')+'</button><a class="df-btn" id="df-dir" target="_blank" rel="noopener" href="'+esc(mapsURL(r))+'">Directions \u2192</a></div>'
     +'<p class="df-hint">Tap for details</p>';
   el.onclick=function(){ goToDetail(r.slug); };
+  var sv=$('df-save'); if(sv) sv.addEventListener('click', function(e){ e.stopPropagation(); toggleSaved(r.slug); renderDriveFeature(list); });
+  var dr=$('df-dir'); if(dr) dr.addEventListener('click', function(e){ e.stopPropagation(); });
   el.hidden=false;
+  if(cu) cu.hidden = list.length < 2;
 }
 
 
@@ -2146,7 +2156,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612151914';
+var BUILD = '202612151917';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
