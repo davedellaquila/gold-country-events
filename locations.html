@@ -251,6 +251,8 @@ footer{font-family:Inter,sans-serif;font-size:12.5px;color:var(--muted);margin-t
 .detail-actions{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap}
 .detail-events{margin-top:24px}
 .detail-events h2{font-family:"Playfair Display",serif;font-size:24px;margin:0 0 10px}
+.detail-stories{margin-top:24px}
+.detail-stories h2{font-family:"Playfair Display",serif;font-size:24px;margin:0 0 10px}
 .evrow{display:flex;gap:12px;align-items:baseline;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:8px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow)}
 .evrow:hover{border-color:var(--gold)}
 .evrow .evname{font-weight:700;font-size:15.5px}
@@ -354,6 +356,10 @@ html{overscroll-behavior-y:none}
       <div class="detail-events" id="detail-events" hidden>
         <h2>Upcoming events here</h2>
         <div id="detail-events-list"></div>
+      </div>
+      <div class="detail-stories" id="detail-stories" hidden>
+        <h2>Stories in the Gazette</h2>
+        <div id="detail-stories-list"></div>
       </div>
       <div class="detail-bottom"><button class="back-btn" id="detail-back-2" type="button">← All places</button></div>
     </div>
@@ -1488,6 +1494,33 @@ function fmtTime(t){
 function infoRow(label, valueHTML){ return '<div class="info-row"><span class="info-label">'+label+'</span><span class="info-value">'+valueHTML+'</span></div>'; }
 var BURGER_GUIDE = {"ikedas": "ikeda-s-california-country-market", "friar-tucks": "friar-tuck-s-now-the-sherwood", "wise-villa-winery": "wise-villa-winery-and-restaurant", "old-town-grill": "old-town-grill", "shoestring": "shoestring", "88-giant-burgers-to-go": "88-giant-burgers-to-go", "kennedys-pioneer-burger": "kennedy-s-pioneer-burger", "mel-and-fayes-diner": "mel-and-faye-s-diner", "sizemores-country-store": "sizemore-country-store", "cavanas-pub-and-grub": "cavana-s-pub-and-grub", "marlene-and-glens-diner": "marlene-and-glen-s-diner-the-dead-fly-diner", "helwig-winery": "the-kitchen-at-helwig-winery", "villa-toscano-winery-bistro": "villa-toscano-winery-the-bistro", "the-end-of-nowhere": "the-end-of-nowhere", "websters-country-burger-drive-in": "webster-s-country-burger-drive-in", "frosty": "frosty-angels-camp", "ironstone-vineyards": "gold-leaf-bistro-ironstone-vineyards", "diamondback-grill": "diamondback-grill", "jamestown-frosty": "jamestown-frosty", "lake-alpine-lodge": "lake-alpine-lodge", "walker-burger": "walker-burger", "bootleggers-old-town-tavern": "bootleggers-old-town-tavern", "south-pine-cafe": "south-pine-cafe", "giant-burger-arnold": "giant-burger-arnold", "rojos-tavern": "rojo-s-tavern", "sno-flake-drive-in": "sno-flake-drive-in", "tahoe-bros-charbroiled-burgers": "tahoe-bros-charbroiled-burgers", "cold-water-brewery-and-grill": "cold-water-brewery-and-grill", "california-burger-company": "california-burger-company", "cutthroat-tavern": "cutthroat-tavern", "buena-vista-store": "buena-vista-store-and-saloon", "acorn-ridge-casino-stonecreek-kitchen": "acorn-ridge-casino-old-roots-bar", "angies-place": "angie-s-place", "patio-drive-in": "patio-drive-in", "crazy-eddies-panini-grill": "crazy-eddie-s-panini-grill", "gooneys-bar-and-grill": "gooney-s-bar-and-grill", "murphys-pourhouse": "murphys-pourhouse","cooks-station":"cook-s-station","hams-station-cafe":"ham-s-station","the-lube-room-saloon":"the-lube-room-saloon","lucky-beaver-bar-and-burger":"lucky-beaver-bar-and-burger","burger-lounge":"burger-lounge","berts-café":"bert-s-caf","flight-deck-grill-and-golf-club":"flight-deck-grill-and-golf-club","gibsons-roadhouse-cafe":"gibson-s-roadhouse-cafe"};
 var BURGER_BASE = 'https://davedellaquila.github.io/burgers-in-the-gold-country/';
+/* ---------- Gazette stories about this place (Dave, Dec 15, 2026) ----------
+   The Gazette desk maintains a story<->place index (story-places.json on
+   the Gazette site): place slug -> [{title, url, date}]. The detail view
+   lists the stories that mention the place, each linking to the story.
+   The index is fetched lazily on the first detail open and cached for
+   the session; places absent from the index simply show no section. */
+var STORY_INDEX_URL='https://fiddletowngazette.com/story-places.json';
+var storyIndex=null, storyIndexPromise=null;
+function loadStoryIndex(){
+  if(storyIndexPromise) return storyIndexPromise;
+  storyIndexPromise=fetch(STORY_INDEX_URL).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+    storyIndex=(j && j.places) ? j.places : {};
+    return storyIndex;
+  }).catch(function(){ storyIndex={}; return storyIndex; });
+  return storyIndexPromise;
+}
+function renderDetailStories(slug){
+  var box=$('detail-stories'), listEl=$('detail-stories-list');
+  if(!box || !listEl) return;
+  var items=(storyIndex && storyIndex[slug]) || [];
+  if(!items.length){ box.hidden=true; return; }
+  box.hidden=false;
+  listEl.innerHTML=items.map(function(s){
+    var when=s.date ? fmtDate(s.date) : '';
+    return '<a class="evrow" href="'+esc(s.url)+'" target="_blank" rel="noopener"><span class="evwhen">'+esc(when)+'</span><span class="evname">'+esc(s.title)+'</span></a>';
+  }).join('');
+}
 function renderDetailEvents(slug){
   var evs=evByLoc[slug]||[];
   var box=$('detail-events'), listEl=$('detail-events-list');
@@ -1817,6 +1850,8 @@ function showDetail(slug){
   var bg=$('detail-burger');
   if(BURGER_GUIDE[slug]){ bg.href=BURGER_BASE+'?place='+encodeURIComponent(BURGER_GUIDE[slug])+'#/place/'+encodeURIComponent(BURGER_GUIDE[slug]); bg.classList.remove('hidden'); } else bg.classList.add('hidden');
   renderDetailEvents(slug);
+  renderDetailStories(slug);
+  loadStoryIndex().then(function(){ if(currentDetail===slug) renderDetailStories(slug); });
   renderDetailMap(r);
   document.title=r.name+' — Places of the Gold Country';
   window.scrollTo(0,0);
@@ -2156,7 +2191,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612151917';
+var BUILD = '202612151922';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
