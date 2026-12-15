@@ -626,7 +626,7 @@ function isAsian(r){
    — verified open and taking guests. A verified slug set, not a signal:
    inn/hotel/lodge names overmatch (restaurants, plaques, breweries).
    Historical-marker hotels stay OUT — plaques, not places to stay. */
-var LODGING_SLUGS = { 'caples-lake-resort': 1, 'kit-carson-lodge': 1, 'plasses-resort': 1, 'yosemite-bug-rustic-mountain-resort': 1, 'evergreen-lodge-at-yosemite': 1, 'brookdale-lodge': 1, 'imperial-hotel-restaurant': 1, 'hotel-de-anza': 1, 'hotel-sutter': 1, 'murphys-historic-hotel-and-saloon': 1, 'national-hotel-and-restaurant': 1, 'hotel-leger-restaurant-and-saloon': 1, 'golden-gate-saloon-holbrooke-hotel': 1, 'the-national-bar': 1, 'volcano-union-inn-and-pub': 1, 'georgetown-hotel-and-saloon': 1, 'kirkwood-inn-and-saloon': 1, 'lake-alpine-lodge': 1, 'west-shore-cafe-and-inn': 1, 'rush-creek-lodge-and-spa': 1, 'firefall-ranch': 1, 'the-groveland-hotel': 1, 'the-national-exchange-hotel': 1, 'national-hotel-jackson': 1, 'hanford-house-inn': 1, 'sutter-creek-inn': 1, 'the-victoria-inn': 1, 'eden-vale-inn': 1, 'tenaya-at-yosemite': 1, 'yosemite-view-lodge': 1, 'the-ahwahnee': 1 };
+var LODGING_SLUGS = { 'caples-lake-resort': 1, 'kit-carson-lodge': 1, 'plasses-resort': 1, 'yosemite-bug-rustic-mountain-resort': 1, 'evergreen-lodge-at-yosemite': 1, 'brookdale-lodge': 1, 'imperial-hotel-restaurant': 1, 'hotel-de-anza': 1, 'hotel-sutter': 1, 'murphys-historic-hotel-and-saloon': 1, 'national-hotel-and-restaurant': 1, 'hotel-leger-restaurant-and-saloon': 1, 'golden-gate-saloon-holbrooke-hotel': 1, 'the-national-bar': 1, 'volcano-union-inn-and-pub': 1, 'georgetown-hotel-and-saloon': 1, 'kirkwood-inn-and-saloon': 1, 'lake-alpine-lodge': 1, 'west-shore-cafe-and-inn': 1, 'rush-creek-lodge-and-spa': 1, 'firefall-ranch': 1, 'the-groveland-hotel': 1, 'the-national-exchange-hotel': 1, 'national-hotel-jackson': 1, 'hanford-house-inn': 1, 'sutter-creek-inn': 1, 'the-victoria-inn': 1, 'eden-vale-inn': 1, 'tenaya-at-yosemite': 1, 'yosemite-view-lodge': 1, 'the-ahwahnee': 1, 'yosemite-valley-lodge': 1, 'curry-village': 1 };
 function isLodging(r){ return !!LODGING_SLUGS[r.slug]; }
 var TAGFNS = {
   chinese: isChinese,
@@ -2055,7 +2055,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612151603';
+var BUILD = '202612151610';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
