@@ -1496,26 +1496,19 @@ var BURGER_GUIDE = {"ikedas": "ikeda-s-california-country-market", "friar-tucks"
 var BURGER_BASE = 'https://davedellaquila.github.io/burgers-in-the-gold-country/';
 /* ---------- Gazette stories about this place (Dave, Dec 15, 2026) ----------
    The Gazette desk maintains a story<->place index on the Stories site
-   (story-place-index.json): stories with the places each one links to.
-   The detail view inverts it by place slug and lists the PUBLISHED
-   stories that mention the place, each linking to the story (stockpiled
-   stories surface when the desk flips their status at release). The
-   index is fetched lazily on the first detail open and cached for the
-   session; places absent from the index simply show no section. */
-var STORY_INDEX_URL='https://stories.fiddletowngazette.com/story-place-index.json';
+   (story-places.json): place slug -> [{title, url, date}], PUBLISHED
+   stories only — stockpiled stories join the file on their release
+   Sunday, so a detail view can never link to an unreleased story. The
+   detail view lists the stories that mention the place, each linking
+   to the story. The index is fetched lazily on the first detail open
+   and cached for the session; places absent from the index simply
+   show no section. */
+var STORY_INDEX_URL='https://stories.fiddletowngazette.com/story-places.json';
 var storyIndex=null, storyIndexPromise=null;
 function loadStoryIndex(){
   if(storyIndexPromise) return storyIndexPromise;
   storyIndexPromise=fetch(STORY_INDEX_URL).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
-    var map={};
-    ((j && j.stories) || []).forEach(function(s){
-      if(s.status!=='published') return;
-      (s.places || []).forEach(function(p){
-        if(!map[p.slug]) map[p.slug]=[];
-        map[p.slug].push({ title: s.title, url: s.url, date: s.date });
-      });
-    });
-    storyIndex=map;
+    storyIndex=(j && j.places) ? j.places : {};
     return storyIndex;
   }).catch(function(){ storyIndex={}; return storyIndex; });
   return storyIndexPromise;
@@ -2201,7 +2194,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612151927';
+var BUILD = '202612151930';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
