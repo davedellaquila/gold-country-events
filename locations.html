@@ -100,6 +100,13 @@ body.drive .card .meta .dist{font-size:19px}
 body.drive .desc{font-size:17.5px;-webkit-line-clamp:2}
 body.drive .area,body.drive .addr{font-size:16px}
 body.drive .nearbar button{min-height:44px;font-size:15px;padding:8px 16px}
+.drive-feature{border:2px solid var(--rust);background:var(--card);border-radius:16px;padding:18px;margin:14px 0 4px;box-shadow:var(--shadow);cursor:pointer}
+.drive-feature .df-kicker{font-family:Inter,sans-serif;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--rust)}
+.drive-feature h2{font-family:"Playfair Display",serif;font-size:34px;line-height:1.05;margin:6px 0 2px}
+.drive-feature .df-dist{font-family:Inter,sans-serif;font-size:22px;font-weight:800;color:var(--rust)}
+.drive-feature .df-area{font-family:Inter,sans-serif;font-size:16px;color:var(--muted);margin:2px 0 0}
+.drive-feature .df-desc{font-size:19px;line-height:1.45;margin:10px 0 0;color:var(--ink)}
+.drive-feature .df-hint{font-family:Inter,sans-serif;font-size:13px;color:var(--muted);margin:10px 0 0}
 .nearbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .nearbar[hidden]{display:none}
 .nearbar-label{font-family:Inter,sans-serif;font-size:13px;color:var(--muted);font-weight:600}
@@ -305,6 +312,7 @@ html{overscroll-behavior-y:none}
     <p class="drivenote" id="drive-note" hidden>Drive mode is live while this page is open — iOS pauses location updates when the app is in the background, so keep the page up while you roll.</p>
     <div class="count" id="count" aria-live="polite"></div>
   </div>
+  <section id="drive-feature" class="drive-feature" hidden></section>
   <div class="grid" id="grid"><p class="empty" id="loading">Loading places…</p></div>
   <div class="morewrap"><button class="more-btn hidden" id="more" type="button">Show more places</button></div>
   <section class="ovmap-wrap" id="ovmap-wrap" aria-label="Map of the places in the current view">
@@ -784,11 +792,28 @@ function stopDriveWatch(){
   if(driveWatchId!=null){ navigator.geolocation.clearWatch(driveWatchId); driveWatchId=null; }
   if(state.drive){ state.drive=false; saveState(); }
   updateNearUI();
+  var df=$('drive-feature'); if(df){ df.hidden=true; df.innerHTML=''; df.onclick=null; }
 }
 function setDrive(on){
   if(on){ state.drive=true; saveState(); updateNearUI(); startDriveWatch(); }
   else { stopDriveWatch(); }
 }
+function renderDriveFeature(list){
+  var el=$('drive-feature'); if(!el) return;
+  if(!state.drive || !state.near || !nearPos || !list || !list.length || list[0]._dist==null){ el.hidden=true; el.innerHTML=''; el.onclick=null; return; }
+  var r=list[0];
+  var area=[r.city, r.region].filter(Boolean).join(' \u00B7 ');
+  var desc=r.long_description || r.short_description || '';
+  el.innerHTML='<div class="df-kicker">Nearest now</div>'
+    +'<h2>'+esc(r.name)+'</h2>'
+    +'<div class="df-dist">\uD83D\uDCCD '+fmtDist(r._dist)+' mi away</div>'
+    +(area?'<p class="df-area">'+esc(area)+'</p>':'')
+    +(desc?'<p class="df-desc">'+esc(desc)+'</p>':'')
+    +'<p class="df-hint">Tap for details</p>';
+  el.onclick=function(){ goToDetail(r.slug); };
+  el.hidden=false;
+}
+
 
 function syncSavedUI(slug){
   var on=!!savedSet[slug];
@@ -937,6 +962,7 @@ function loadLongDescriptions(){
     rows.forEach(function(r){ byId[r.id]=r; });
     list.forEach(function(x){ var r=byId[x.id]; if(r && x.long_description) r.long_description=x.long_description; });
     if(currentDetail && bySlug[currentDetail]) showDetail(currentDetail);
+    if(state.drive) renderDriveFeature(filtered());
   });
 }
 function loadEvents(){
@@ -1405,7 +1431,7 @@ function renderGrid(reset){
     var qTop=qEl.getBoundingClientRect().top+(window.scrollY||0);
     var gTop=grid.getBoundingClientRect().top+(window.scrollY||0);
     grid.style.minHeight=Math.max(0, Math.round(qTop+window.innerHeight-gTop))+'px';
-    grid.innerHTML=emptyHTML(); moreBtn.classList.add('hidden'); wireGrid(); wireEmpty(); return;
+    renderDriveFeature(null); grid.innerHTML=emptyHTML(); moreBtn.classList.add('hidden'); wireGrid(); wireEmpty(); return;
   }
   grid.style.minHeight='';
   var wide = window.innerWidth>760;
@@ -1418,6 +1444,7 @@ function renderGrid(reset){
   }
   moreBtn.classList.toggle('hidden', state.shown>=list.length);
   wireGrid();
+  renderDriveFeature(list);
 }
 function wireGrid(){
   grid.querySelectorAll('[data-goto]').forEach(function(el){
@@ -2119,7 +2146,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612151846';
+var BUILD = '202612151914';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
