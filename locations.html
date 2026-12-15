@@ -91,6 +91,15 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
 .savfilter[aria-pressed="true"]{background:var(--gold);color:#fff;border-color:var(--gold)}
 .nearfilter{min-height:38px;padding:8px 13px;border-radius:999px;border:1px solid var(--rust);background:transparent;color:var(--rust);font-weight:600;cursor:pointer;font-family:Inter,sans-serif;font-size:13.5px}
 .nearfilter[aria-pressed="true"]{background:var(--rust);color:#fff;border-color:var(--rust)}
+.drivefilter{min-height:38px;padding:8px 13px;border-radius:999px;border:1px solid var(--rust);background:transparent;color:var(--rust);font-weight:600;cursor:pointer;font-family:Inter,sans-serif;font-size:13.5px}
+.drivefilter[aria-pressed="true"]{background:var(--rust);color:#fff;border-color:var(--rust)}
+.drivenote{font-family:Inter,sans-serif;font-size:13px;color:var(--muted);margin:8px 2px 0}
+body.drive .card h3{font-size:31px}
+body.drive .card .meta{font-size:15px}
+body.drive .card .meta .dist{font-size:19px}
+body.drive .desc{font-size:17.5px;-webkit-line-clamp:2}
+body.drive .area,body.drive .addr{font-size:16px}
+body.drive .nearbar button{min-height:44px;font-size:15px;padding:8px 16px}
 .nearbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .nearbar[hidden]{display:none}
 .nearbar-label{font-family:Inter,sans-serif;font-size:13px;color:var(--muted);font-weight:600}
@@ -290,9 +299,10 @@ html{overscroll-behavior-y:none}
     <div class="filters towns" id="towns" role="group" aria-label="Filter by town"></div>
     <div class="filters" id="pills" role="group" aria-label="Filter by kind of place"></div>
     <div class="filters mappref" role="group" aria-label="Preferred map app"><span class="mappref-label">Maps:</span><button type="button" data-mappref="google">Google Maps</button><button type="button" data-mappref="apple">Apple Maps</button><button type="button" data-mappref="osm">OpenStreetMap</button></div>
-    <div class="visitedbar" id="visitedbar"><strong id="visited-count">Visited 0 of 0</strong><div class="visited-progress-track"><div class="visited-progress-fill" id="visited-fill"></div></div><button type="button" class="hidevisited" id="hide-visited" aria-pressed="false">Hide visited</button><button type="button" class="savfilter" id="saved-only" aria-pressed="false">★ Saved</button><button type="button" class="nearfilter" id="near-me" aria-pressed="false">📍 Near me</button></div>
+    <div class="visitedbar" id="visitedbar"><strong id="visited-count">Visited 0 of 0</strong><div class="visited-progress-track"><div class="visited-progress-fill" id="visited-fill"></div></div><button type="button" class="hidevisited" id="hide-visited" aria-pressed="false">Hide visited</button><button type="button" class="savfilter" id="saved-only" aria-pressed="false">★ Saved</button><button type="button" class="nearfilter" id="near-me" aria-pressed="false">📍 Near me</button><button type="button" class="drivefilter" id="drive-mode" aria-pressed="false">🚗 Drive</button></div>
     <div class="nearbar" id="nearbar" hidden><span class="nearbar-label">Within:</span><button type="button" data-near-radius="5">5 mi</button><button type="button" data-near-radius="10">10 mi</button><button type="button" data-near-radius="25">25 mi</button><button type="button" data-near-radius="50">50 mi</button><button type="button" data-near-radius="nearest">Nearest 50</button></div>
     <p class="nearmsg" id="near-msg" hidden></p>
+    <p class="drivenote" id="drive-note" hidden>Drive mode is live while this page is open — iOS pauses location updates when the app is in the background, so keep the page up while you roll.</p>
     <div class="count" id="count" aria-live="polite"></div>
   </div>
   <div class="grid" id="grid"><p class="empty" id="loading">Loading places…</p></div>
@@ -667,12 +677,12 @@ function inCat(r, cat){
 
 /* ---------- state ---------- */
 var rows = [], bySlug = {}, evByLoc = {}, eventsLoaded = false;
-var state = { q:'', cat:'all', town:'', county:'', geoMode:'towns', shown: PAGE, hideVisited:false, savedOnly:false, near:false, nearRadius:'25' };
+var state = { q:'', cat:'all', town:'', county:'', geoMode:'towns', shown: PAGE, hideVisited:false, savedOnly:false, near:false, nearRadius:'25', drive:false };
 try{
   var saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-  if(saved){ state.q = saved.q||''; state.cat = saved.cat||'all'; state.town = saved.town||''; state.county = saved.county||''; state.geoMode = (saved.geoMode==='counties') ? 'counties' : 'towns'; state.hideVisited = !!saved.hideVisited; state.savedOnly = !!saved.savedOnly; state.near = !!saved.near; if(saved.nearRadius) state.nearRadius = String(saved.nearRadius); }
+  if(saved){ state.q = saved.q||''; state.cat = saved.cat||'all'; state.town = saved.town||''; state.county = saved.county||''; state.geoMode = (saved.geoMode==='counties') ? 'counties' : 'towns'; state.hideVisited = !!saved.hideVisited; state.savedOnly = !!saved.savedOnly; state.near = !!saved.near; if(saved.nearRadius) state.nearRadius = String(saved.nearRadius); state.drive = !!saved.drive; }
 }catch(e){}
-function saveState(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({q:state.q, cat:state.cat, town:state.town, county:state.county, geoMode:state.geoMode, hideVisited:state.hideVisited, savedOnly:state.savedOnly, near:state.near, nearRadius:state.nearRadius})); }catch(e){} }
+function saveState(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({q:state.q, cat:state.cat, town:state.town, county:state.county, geoMode:state.geoMode, hideVisited:state.hideVisited, savedOnly:state.savedOnly, near:state.near, nearRadius:state.nearRadius, drive:state.drive})); }catch(e){} }
 
 /* ---------- visited (Burgers guide pattern, Nov 24, 2026) ---------- */
 var VISITED_KEY='gcloc.visited.v1';
@@ -716,8 +726,11 @@ function updateNearUI(){
   var b=$('near-me'); if(b) b.setAttribute('aria-pressed', state.near?'true':'false');
   var bar=$('nearbar'); if(bar) bar.hidden=!state.near;
   document.querySelectorAll('[data-near-radius]').forEach(function(x){ x.classList.toggle('active', x.getAttribute('data-near-radius')===String(state.nearRadius)); });
+  var db=$('drive-mode'); if(db) db.setAttribute('aria-pressed', state.drive?'true':'false');
+  var dn=$('drive-note'); if(dn) dn.hidden=!state.drive;
+  if(document.body) document.body.classList.toggle('drive', !!state.drive);
 }
-function setNearOff(){ state.near=false; nearPos=null; saveState(); updateNearUI(); renderPills(); renderGrid(true); }
+function setNearOff(){ stopDriveWatch(); state.near=false; nearPos=null; saveState(); updateNearUI(); renderPills(); renderGrid(true); }
 function requestNear(scroll){
   if(!('geolocation' in navigator)){ showNearMsg('This browser cannot share a location, so Near me is unavailable here.'); return; }
   showNearMsg('');
@@ -734,6 +747,49 @@ function requestNear(scroll){
     if(state.near) setNearOff();
   }, { enableHighAccuracy:false, timeout:10000, maximumAge:300000 });
 }
+/* ---------- Drive mode (Dave, Dec 15, 2026) ----------
+   Built on Near me: while Drive mode is on and the page is in the
+   foreground, a geolocation watch keeps the near filter centred on the
+   driver — when he has moved ~0.5 mi since the last refresh (and at
+   least 20 s have passed), distances recompute and the list re-sorts by
+   distance. The radius picks in the near bar stay the range control.
+   Drive mode and the radius are remembered on-device like the other
+   filters. iOS pauses watch callbacks in the background; the drive note
+   under the near bar says so on the page. */
+var driveWatchId=null, driveAnchor=null, driveLastRefresh=0;
+function driveRefresh(pos, force){
+  nearPos={ lat: pos.coords.latitude, lng: pos.coords.longitude };
+  noteFix(nearPos.lat, nearPos.lng);
+  var now=Date.now();
+  if(!force && driveAnchor){
+    if(distMi(driveAnchor.lat, driveAnchor.lng, nearPos.lat, nearPos.lng) < 0.5) return;
+    if(now - driveLastRefresh < 20000) return;
+  }
+  driveAnchor={ lat: nearPos.lat, lng: nearPos.lng };
+  driveLastRefresh=now;
+  computeDistances();
+  state.near=true;
+  saveState(); updateNearUI(); renderPills(); renderGrid(true);
+}
+function startDriveWatch(){
+  if(driveWatchId!=null) return;
+  if(!('geolocation' in navigator)){ showNearMsg('This browser cannot share a location, so Drive mode is unavailable here.'); state.drive=false; saveState(); updateNearUI(); return; }
+  showNearMsg('');
+  driveAnchor=null; driveLastRefresh=0;
+  driveWatchId=navigator.geolocation.watchPosition(function(pos){ driveRefresh(pos, false); }, function(err){
+    if(err && err.code===1){ showNearMsg('Location is off for this site. To use Drive mode, allow location for this page in your browser or iPhone Settings, then tap Drive again.'); stopDriveWatch(); }
+  }, { enableHighAccuracy:true, timeout:20000, maximumAge:5000 });
+}
+function stopDriveWatch(){
+  if(driveWatchId!=null){ navigator.geolocation.clearWatch(driveWatchId); driveWatchId=null; }
+  if(state.drive){ state.drive=false; saveState(); }
+  updateNearUI();
+}
+function setDrive(on){
+  if(on){ state.drive=true; saveState(); updateNearUI(); startDriveWatch(); }
+  else { stopDriveWatch(); }
+}
+
 function syncSavedUI(slug){
   var on=!!savedSet[slug];
   document.querySelectorAll('[data-save="'+slug+'"]').forEach(function(el){
@@ -1030,7 +1086,7 @@ function renderFilterSummary(){
   if(state.q) parts.push('\u201C' + state.q + '\u201D');
   if(state.hideVisited) parts.push('Visited hidden');
   if(state.savedOnly) parts.push('\u2605 Saved');
-  if(state.near) parts.push('Near me \u00B7 '+nearRadiusLabel());
+  if(state.near) parts.push((state.drive?'Drive mode':'Near me')+' \u00B7 '+nearRadiusLabel());
   t.textContent = parts.join(' \u00B7 ');
   var n = activeFilterCount();
   if(badge){ badge.hidden = n === 0; badge.textContent = n; }
@@ -1866,6 +1922,13 @@ var nearBtn=$('near-me');
 if(nearBtn){ nearBtn.addEventListener('click', function(){
   if(state.near){ setNearOff(); showNearMsg(''); } else { requestNear(true); }
 }); }
+var driveBtn=$('drive-mode');
+if(driveBtn){ driveBtn.addEventListener('click', function(){ setDrive(!state.drive); }); }
+document.addEventListener('visibilitychange', function(){
+  if(!document.hidden && state.drive && 'geolocation' in navigator){
+    navigator.geolocation.getCurrentPosition(function(pos){ driveRefresh(pos, true); }, function(){}, { enableHighAccuracy:true, timeout:10000, maximumAge:0 });
+  }
+});
 document.querySelectorAll('[data-near-radius]').forEach(function(x){
   x.addEventListener('click', function(){ state.nearRadius=x.getAttribute('data-near-radius'); saveState(); updateNearUI(); renderPills(); renderGrid(true); });
 });
@@ -1998,7 +2061,8 @@ function ingestLocations(all){
      landed here): re-acquire silently — with permission already granted
      the browser answers without a prompt; if it refuses, requestNear's
      error path turns Near off cleanly and the list stays normal. */
-  if(state.near && !nearPos) requestNear(false);
+  if(state.near && !nearPos && !state.drive) requestNear(false);
+  if(state.drive) startDriveWatch();
   maybeFetchFixForDot();
 }
 function bootLoadError(){
@@ -2055,7 +2119,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612151842';
+var BUILD = '202612151846';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
