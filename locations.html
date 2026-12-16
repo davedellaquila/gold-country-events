@@ -387,12 +387,41 @@ html{overscroll-behavior-y:none}
 
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-events"></script>
 <div id="ptr" class="ptr" aria-hidden="true"><span class="ptr-spin" aria-hidden="true"></span><span id="ptr-label">Pull to refresh</span></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script>
 (function(){
 "use strict";
 var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkZnRjZWJhZnRuZ2NkanZ4cmdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA1NDA5NDcsImV4cCI6MjA3NjExNjk0N30.8AlcsUMJSxBlua-ehaGLAn69bbORoMBdjM--MSxxXF0';
 var BASE = 'https://ydftcebaftngcdjvxrgl.supabase.co/rest/v1/';
 var WIDGET_EVENTS_URL = 'https://firebasestorage.googleapis.com/v0/b/fiddletown-events-files/o/widget%2Fevents.json?alt=media';
+/* ---------- Locations from Firestore (migration cutover, Dec 16, 2026) ----------
+   Supabase -> Firebase: published locations are read from Firestore with
+   the anonymous query the security rules require (status published,
+   deleted_at null). The web config's apiKey is public by design; the
+   rules are what protect the data. Docs arrive whole (long_description
+   and photos included), which retires the old secondary REST fetches. */
+var FIREBASE_CONFIG = { apiKey: 'AIzaSyCT-Du027bA4qVDN5HMnAc_J1rs_B7K0r8', authDomain: 'fiddletown-events.firebaseapp.com', projectId: 'fiddletown-events' };
+var _ldb = null;
+function locationsDb(){
+  if(_ldb) return _ldb;
+  if(!window.firebase) throw new Error('firebase sdk missing');
+  var app = (firebase.apps && firebase.apps.length) ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+  _ldb = firebase.firestore(app);
+  return _ldb;
+}
+function fetchLocationsFS(){
+  return Promise.resolve().then(function(){
+    return locationsDb().collection('locations')
+      .where('status', '==', 'published').where('deleted_at', '==', null)
+      .get({ source: 'server' });
+  }).then(function(snap){
+    var out = [];
+    snap.forEach(function(d){ var r = d.data(); r.id = d.id; out.push(r); });
+    out.sort(function(a, b){ return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0); });
+    return out;
+  });
+}
 var SHARE_BASE = 'https://places.fiddletowngazette.com/';
 var EVENTS_URL = 'https://events.fiddletowngazette.com/';
 var PAGE = 48;
@@ -940,35 +969,16 @@ function fetchJSON(url){
   });
 }
 function loadLocations(){
-  var fields='id,name,slug,short_description,address,city,region,website_url,phone,latitude,longitude,photo_url,photo_credit,category';
-  var all=[], off=0;
-  function page(){
-    return fetchJSON(BASE+'locations?select='+fields+'&status=eq.published&order=name.asc&limit=1000&offset='+off).then(function(chunk){
-      all=all.concat(chunk);
-      if(chunk.length===1000){ off+=1000; return page(); }
-      return all;
-    });
-  }
-  return page();
+  /* Firestore since Dec 16, 2026 (was Supabase REST pagination): one
+     rules-compliant query; full docs, name-sorted like the REST read. */
+  return fetchLocationsFS();
 }
 /* Gallery extras live in locations.photos (JSONB, added Nov 24, 2026). Fetched
    separately so the page works unchanged before the column exists — a failed
    fetch here simply means no galleries yet. */
 function loadGalleryExtras(){
-  var all=[], off=0;
-  function page(){
-    return fetchJSON(BASE+'locations?select=id,photos&status=eq.published&limit=1000&offset='+off).then(function(chunk){
-      all=all.concat(chunk);
-      if(chunk.length===1000){ off+=1000; return page(); }
-      return all;
-    });
-  }
-  return page().then(function(list){
-    var byId={};
-    rows.forEach(function(r){ byId[r.id]=r; });
-    list.forEach(function(x){ var r=byId[x.id]; if(r && Array.isArray(x.photos)) r.photos=x.photos; });
-    if(currentDetail && bySlug[currentDetail]) showDetail(currentDetail);
-  });
+  /* Retired Dec 16, 2026: Firestore docs arrive with photos included. */
+  return Promise.resolve();
 }
 /* Two-level descriptions (Dave, Nov 24, 2026): locations.long_description is
    the detail-card level; short_description stays the card level. Fetched
@@ -976,29 +986,18 @@ function loadGalleryExtras(){
    column exists - a failed fetch simply means every detail falls back to the
    short description. */
 function loadLongDescriptions(){
-  var all=[], off=0;
-  function page(){
-    return fetchJSON(BASE+'locations?select=id,long_description&status=eq.published&limit=1000&offset='+off).then(function(chunk){
-      all=all.concat(chunk);
-      if(chunk.length===1000){ off+=1000; return page(); }
-      return all;
-    });
-  }
-  return page().then(function(list){
-    var byId={};
-    rows.forEach(function(r){ byId[r.id]=r; });
-    list.forEach(function(x){ var r=byId[x.id]; if(r && x.long_description) r.long_description=x.long_description; });
-    if(currentDetail && bySlug[currentDetail]) showDetail(currentDetail);
-    if(state.drive) renderDriveFeature(filtered());
-  });
+  /* Retired Dec 16, 2026: Firestore docs arrive with long_description
+     included. The drive-feature re-render the old fetch triggered at
+     completion is unneeded — the text is present from first render. */
+  return Promise.resolve();
 }
 function loadEvents(){
   /* Events feed (migration cutover, Dec 15, 2026): the Firestore-backed
      widget feed — published, non-deleted events, regenerated by the
      rebuildWidgetJson trigger on every Firestore write — replaces the
      Supabase REST read. The upcoming-only filter the REST query applied
-     server-side runs here instead. (Locations still read from Supabase
-     until the Firestore rules open public location reads.) */
+     server-side runs here instead. (Locations read from Firestore too,
+     since Dec 16, 2026 — see fetchLocationsFS.) */
   var today=new Date(); var iso=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
   return fetch(WIDGET_EVENTS_URL, {cache:'no-store'}).then(function(r){
     if(!r.ok) throw new Error('events feed '+r.status); return r.json();
@@ -1848,10 +1847,15 @@ function showDetail(slug){
      when it arrives. */
   if(!r.long_description && !r._longTried){
     r._longTried=true;
-    fetchJSON(BASE+'locations?select=long_description&id=eq.'+r.id).then(function(one){
-      if(one && one[0] && one[0].long_description){
-        r.long_description=one[0].long_description;
-        if(currentDetail===slug) showDetail(slug);
+    Promise.resolve().then(function(){
+      return locationsDb().collection('locations').doc(r.id).get({source:'server'});
+    }).then(function(doc){
+      if(doc && doc.exists){
+        var d=doc.data();
+        if(d && d.long_description){
+          r.long_description=d.long_description;
+          if(currentDetail===slug) showDetail(slug);
+        }
       }
     }).catch(function(){});
   }
@@ -2183,7 +2187,7 @@ function bootLoadError(){
    format change invalidates by key. Pull-to-refresh takes the network
    path above, so a pull also refreshes the cache. A quota or parse
    failure anywhere falls back to plain network behavior. */
-var FEED_CACHE_KEY='gcloc.feed.v1';
+var FEED_CACHE_KEY='gcloc.feed.v2';
 function readFeedCache(){
   try{
     var raw=localStorage.getItem(FEED_CACHE_KEY);
@@ -2192,8 +2196,15 @@ function readFeedCache(){
     return (rows && rows.length) ? { sig: raw, rows: rows } : null;
   }catch(e){ return null; }
 }
+var FEED_SLIM_FIELDS=['id','name','slug','short_description','address','city','region','website_url','phone','latitude','longitude','photo_url','photo_credit','category'];
 function writeFeedCache(all){
-  try{ localStorage.setItem(FEED_CACHE_KEY, JSON.stringify(all)); }catch(e){}
+  /* Cache only the slim list projection (the Dec 12, 2026 design): the
+     Firestore rows carry long_description + photos, which would blow
+     the localStorage quota; the fresh network load restores them. */
+  try{
+    var slim=all.map(function(r){ var o={}; FEED_SLIM_FIELDS.forEach(function(f){ o[f]=r[f]; }); return o; });
+    localStorage.setItem(FEED_CACHE_KEY, JSON.stringify(slim));
+  }catch(e){}
 }
 var cachedFeed=readFeedCache(), cacheBooted=false;
 if(cachedFeed){
@@ -2223,7 +2234,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612161816';
+var BUILD = '202612161831';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
