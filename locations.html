@@ -446,6 +446,7 @@ var CATS = [
   {id:'pullouts', label:'Marked pullouts'},
   {id:'mexican', label:'Mexican'},
   {id:'other', label:'Other'},
+  {id:'outofstate', label:'Out of state'},
   {id:'pizza', label:'Pizza joints'},
   {id:'poi', label:'Points of interest'},
   {id:'roadhouse', label:'Roadhouses'},
@@ -658,12 +659,20 @@ function isAsian(r){
    Historical-marker hotels stay OUT — plaques, not places to stay. */
 var LODGING_SLUGS = { 'caples-lake-resort': 1, 'kit-carson-lodge': 1, 'plasses-resort': 1, 'yosemite-bug-rustic-mountain-resort': 1, 'evergreen-lodge-at-yosemite': 1, 'brookdale-lodge': 1, 'imperial-hotel-restaurant': 1, 'hotel-de-anza': 1, 'hotel-sutter': 1, 'murphys-historic-hotel-and-saloon': 1, 'national-hotel-and-restaurant': 1, 'hotel-leger-restaurant-and-saloon': 1, 'golden-gate-saloon-holbrooke-hotel': 1, 'the-national-bar': 1, 'volcano-union-inn-and-pub': 1, 'georgetown-hotel-and-saloon': 1, 'kirkwood-inn-and-saloon': 1, 'lake-alpine-lodge': 1, 'west-shore-cafe-and-inn': 1, 'rush-creek-lodge-and-spa': 1, 'firefall-ranch': 1, 'the-groveland-hotel': 1, 'the-national-exchange-hotel': 1, 'national-hotel-jackson': 1, 'hanford-house-inn': 1, 'sutter-creek-inn': 1, 'the-victoria-inn': 1, 'eden-vale-inn': 1, 'tenaya-at-yosemite': 1, 'yosemite-view-lodge': 1, 'the-ahwahnee': 1, 'yosemite-valley-lodge': 1, 'curry-village': 1 };
 function isLodging(r){ return !!LODGING_SLUGS[r.slug]; }
+/* Out of state (Dave, Dec 16, 2026): the Roads catalog's out-of-state
+   corner. A verified slug set. These records carry region = the state
+   name (never '<X> County'), so they never enter the California
+   county/town geography; they are gated out of every other view and
+   appear only under the Out of state pill. */
+var OOS_SLUGS = { 'chief-joseph-scenic-byway': 1, 'beartooth-highway': 1, 'million-dollar-highway': 1, 'potash-road': 1, 'moki-dugway': 1, 'seward-highway': 1, 'zion-mount-carmel-highway': 1, 'scenic-byway-12': 1, 'teton-park-road': 1, 'going-to-the-sun-road': 1, 'sunrise-park-road': 1, 'mouses-tank-road': 1 };
+function isOutOfState(r){ return !!OOS_SLUGS[r.slug]; }
 var TAGFNS = {
   chinese: isChinese,
   asian: isAsian,
   italian: isItalian,
   steakhouse: isSteakhouse,
   lodging: isLodging,
+  outofstate: isOutOfState,
   cafes: isCafe,
   grills: isGrill,
   mexican: isMexican,
@@ -1052,9 +1061,10 @@ function applyEvents(events){
 function passesExcept(r, except){
   if(state.hideVisited && visited[r.slug]) return false;
   if(state.savedOnly && !savedSet[r.slug]) return false;
+  if(state.cat!=='outofstate' && isOutOfState(r)) return false;
   if(except!=='cat' && !inCat(r, state.cat)) return false;
-  if(except!=='county' && state.county && (r.region||'')!==state.county) return false;
-  if(except!=='town' && state.town && (r.city||'')!==state.town) return false;
+  if(except!=='county' && state.cat!=='outofstate' && state.county && (r.region||'')!==state.county) return false;
+  if(except!=='town' && state.cat!=='outofstate' && state.town && (r.city||'')!==state.town) return false;
   var q=normName(state.q);
   if(q && r._hay.indexOf(q)===-1) return false;
   if(state.near && nearPos){ if(r._dist==null) return false; if(state.nearRadius!=='nearest' && r._dist>+state.nearRadius) return false; }
@@ -1065,9 +1075,10 @@ function filtered(){
   var list=rows.filter(function(r){
     if(state.hideVisited && visited[r.slug]) return false;
     if(state.savedOnly && !savedSet[r.slug]) return false;
+    if(state.cat!=='outofstate' && isOutOfState(r)) return false;
     if(!inCat(r, state.cat)) return false;
-    if(state.county && (r.region||'')!==state.county) return false;
-    if(state.town && (r.city||'')!==state.town) return false;
+    if(state.cat!=='outofstate' && state.county && (r.region||'')!==state.county) return false;
+    if(state.cat!=='outofstate' && state.town && (r.city||'')!==state.town) return false;
     if(q && r._hay.indexOf(q)===-1) return false;
     return true;
   });
@@ -1087,15 +1098,15 @@ function facetTowns(){
   return counts;
 }
 function renderPills(){
-  var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, cafes:0, grills:0, mexican:0, cider:0, bbq:0, sandwiches:0, poi:0, other:0, overlooks:0, pullouts:0, lakes:0, waterfalls:0, breweries:0, lodging:0};
-  rows.forEach(function(r){ if(!passesExcept(r, 'cat')) return; counts.all++; counts[r._cat]++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
+  var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, cafes:0, grills:0, mexican:0, cider:0, bbq:0, sandwiches:0, poi:0, other:0, overlooks:0, pullouts:0, lakes:0, waterfalls:0, breweries:0, lodging:0, outofstate:0};
+  rows.forEach(function(r){ if(isOutOfState(r)){ if(state.hideVisited && visited[r.slug]) return; if(state.savedOnly && !savedSet[r.slug]) return; var oq=normName(state.q); if(oq && r._hay.indexOf(oq)===-1) return; counts.outofstate++; return; } if(!passesExcept(r, 'cat')) return; counts.all++; counts[r._cat]++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
   var html='';
   CATS.forEach(function(c){
     html+='<button type="button" data-cat="'+c.id+'" class="'+(state.cat===c.id?'active':(counts[c.id]===0?'zero':''))+'" aria-pressed="'+(state.cat===c.id)+'">'+esc(c.label)+' ('+counts[c.id]+')</button>';
   });
   pillsEl.innerHTML=html;
   pillsEl.querySelectorAll('button[data-cat]').forEach(function(b){
-    b.addEventListener('click', function(){ var v=b.getAttribute('data-cat'); state.cat=(state.cat===v && v!=='all') ? 'all' : v; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); });
+    b.addEventListener('click', function(){ var v=b.getAttribute('data-cat'); state.cat=(state.cat===v && v!=='all') ? 'all' : v; if(state.cat==='outofstate'){ state.county=''; state.town=''; townsOpen=false; } state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); });
   });
   renderTowns();
   renderFilterSummary();
@@ -1134,7 +1145,8 @@ function renderFilterSummary(){
   /* One geography segment only (Dave, Dec 6, 2026): the panel names
      the geography mode in use — Counties mode shows the county value,
      Towns mode the town value — never both at once. */
-  if(state.geoMode === 'counties'){ parts.push(state.county ? state.county : 'All Counties'); if(state.town) parts.push(state.town); }
+  if(state.cat === 'outofstate'){ /* the out-of-state corner carries no California geography segment */ }
+  else if(state.geoMode === 'counties'){ parts.push(state.county ? state.county : 'All Counties'); if(state.town) parts.push(state.town); }
   else { parts.push(state.town ? state.town : 'All Towns'); if(state.county) parts.push(state.county); }
   if(state.q) parts.push('\u201C' + state.q + '\u201D');
   if(state.hideVisited) parts.push('Visited hidden');
@@ -1275,6 +1287,12 @@ function renderCountyPills(){
   });
 }
 function renderTowns(){
+  if(state.cat==='outofstate'){
+    townsEl.innerHTML=geoToggleHTML()+'<button type="button" data-town="" class="active" aria-pressed="true">All towns</button>';
+    townsEl.querySelectorAll('button[data-town]').forEach(function(b){ b.addEventListener('click', function(){ state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); }); });
+    wireGeoToggle();
+    return;
+  }
   /* County drill-down (Dave, Dec 14, 2026): while a county filter is
      active, the towns row lists ONLY the towns inside the selected
      county \u2014 out-of-county towns are not listed at all. A selected
@@ -1289,9 +1307,9 @@ function renderTowns(){
   if(state.geoMode==='counties'){ renderCountyPills(); return; }
   var counts=facetTowns();
   if(state.county){
-    rows.forEach(function(r){ if(r.city && r.region===state.county && !(r.city in counts)) counts[r.city]=0; });
+    rows.forEach(function(r){ if(r.city && r.region===state.county && !isOutOfState(r) && !(r.city in counts)) counts[r.city]=0; });
   } else {
-    rows.forEach(function(r){ if(r.city && !(r.city in counts)) counts[r.city]=0; });
+    rows.forEach(function(r){ if(r.city && !isOutOfState(r) && !(r.city in counts)) counts[r.city]=0; });
   }
   var names=Object.keys(counts).sort();
   var byCount=names.slice().sort(function(a,b){ return counts[b]-counts[a] || (a<b?-1:1); });
@@ -2205,7 +2223,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612160349';
+var BUILD = '202612161649';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
