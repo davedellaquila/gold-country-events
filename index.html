@@ -426,13 +426,36 @@ html{overscroll-behavior-y:none}
 </div>
 
 <div id="ptr" class="ptr" aria-hidden="true"><span class="ptr-spin" aria-hidden="true"></span><span id="ptr-label">Pull to refresh</span></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script>
 (function(){
   "use strict";
-  var FEED_URL = 'https://ydftcebaftngcdjvxrgl.supabase.co/rest/v1/events'
-    + '?select=name,slug,start_date,start_time,end_date,end_time,location,host_org,website_url,image_url,description,short_description,source_url,source_label'
-    + '&status=eq.published&order=start_date.asc&limit=1000';
-  var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkZnRjZWJhZnRuZ2NkanZ4cmdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA1NDA5NDcsImV4cCI6MjA3NjExNjk0N30.8AlcsUMJSxBlua-ehaGLAn69bbORoMBdjM--MSxxXF0';
+  /* ---------- Events from Firestore (migration cutover, Dec 15, 2026) ----------
+     Supabase -> Firebase: published events are read from Firestore with
+     the anonymous query the security rules require (status published,
+     deleted_at null). The web config's apiKey is public by design; the
+     rules are what protect the data. */
+  var FIREBASE_CONFIG = { apiKey: 'AIzaSyCT-Du027bA4qVDN5HMnAc_J1rs_B7K0r8', authDomain: 'fiddletown-events.firebaseapp.com', projectId: 'fiddletown-events' };
+  var _fdb = null;
+  function eventsDb(){
+    if(_fdb) return _fdb;
+    if(!window.firebase) throw new Error('firebase sdk missing');
+    var app = (firebase.apps && firebase.apps.length) ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+    _fdb = firebase.firestore(app);
+    return _fdb;
+  }
+  function fetchEvents(){
+    return Promise.resolve().then(function(){
+      return eventsDb().collection('events')
+        .where('status', '==', 'published').where('deleted_at', '==', null)
+        .get({ source: 'server' });
+    }).then(function(snap){
+      var out = [];
+      snap.forEach(function(d){ var r = d.data(); r.id = d.id; out.push(r); });
+      return out;
+    });
+  }
 
   var KNOWN_TOWNS = ['Shenandoah Valley','Sutter Creek','Amador City','Pine Grove','Valley Springs','Angels Camp','Grass Valley','Mount Aukum','Mt Aukum','Fair Play','Fiddletown','Plymouth','Volcano','Jackson','Drytown','Ione','Sacramento','San Jose','Napa','Danville','Santa Cruz','Monterey','Morgan Hill','Stockton','Placerville','Auburn','Sonora','Murphys','Pleasanton'];
   /* Gold Country town set (Dave, Nov 29, 2026): the town chips show only
@@ -1296,8 +1319,7 @@ html{overscroll-behavior-y:none}
   }
   function load(quiet){
     if(!quiet){ skeleton(); $('count-big').textContent = 'Loading the events database…'; $('count-small').textContent = ''; }
-    return fetch(FEED_URL, { cache: 'no-store', headers: { 'apikey': ANON_KEY, 'Authorization': 'Bearer ' + ANON_KEY } })
-      .then(function(res){ if(!res.ok) throw new Error('feed ' + res.status); return res.json(); })
+    return fetchEvents()
       .then(function(data){
         rows = data.map(normalize).filter(function(ev){ return ev.start; });
         loaded = true;
@@ -1345,7 +1367,7 @@ html{overscroll-behavior-y:none}
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612140328';
+var BUILD = '202612160349';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
