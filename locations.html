@@ -2223,6 +2223,15 @@ if(cacheBooted){
   loadLocations().then(function(all){ writeFeedCache(all); ingestLocations(all); }).catch(bootLoadError);
 }
 
+/* Cmd-F (macOS) / Ctrl-F (Windows) focuses the text filter instead of
+   the browser's native find — fleet standing rule (Dave, 2026-12-16). */
+document.addEventListener('keydown', function(e){
+  if((e.metaKey || e.ctrlKey) && (e.key === 'f' || e.key === 'F')){
+    e.preventDefault();
+    var inp = document.getElementById('q');
+    if(inp){ inp.focus(); inp.select(); }
+  }
+});
 /* Self-update check (Dave, Dec 6, 2026 — inherited behavior on every database
    page, alongside pull-to-refresh): iOS home-screen apps have no working
    reload and their cache survives force-quit, so the page checks ITSELF.
@@ -2234,7 +2243,7 @@ if(cacheBooted){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612161831';
+var BUILD = '202612170000';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
