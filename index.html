@@ -1163,6 +1163,11 @@ html{overscroll-behavior-y:none}
     clearTimeout(qTimer);
     qTimer=setTimeout(function(){ state.q=v; state.shown=PAGE; render(); }, 120);
   });
+  /* Enter in the text filter lands on the results — fleet standing rule (Dave, 2026-12-17). */
+  $('q').addEventListener('keydown', function(e){
+    if(e.key==='Enter'){ e.preventDefault(); clearTimeout(qTimer);
+      state.q=this.value; state.shown=PAGE; render(); scrollToResults(); }
+  });
   $('clearq').addEventListener('click', function(){
     $('q').value=''; $('searchbox').classList.remove('has-q'); state.q=''; state.shown=PAGE; render(); $('q').focus();
   });
@@ -1376,7 +1381,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612170000';
+var BUILD = '202612180021';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
