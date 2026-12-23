@@ -668,8 +668,9 @@ html{overscroll-behavior-y:none}
   /* Holiday events (Dave, Nov 22, 2026): within each day, holiday events
      list first, then everything by start time. Curatorial matcher on the
      name - the Christmas-season shows and observances (Tiny Tim, the
-     Farce, Festival of Trees and kin). Untimed events close out their
-     subgroup. */
+     Farce, Festival of Trees and kin). Untimed events are all-day/daytime
+     affairs, so they LEAD their subgroup (Dave, Dec 23, 2026: daytime
+     events show before tonight's, never after them). */
   var HOLIDAY_RE = /christmas|holiday|santa|tiny tim|farce day|festival of trees|tunnel of lights|light show|polar express|magic train|carols|plaid friday|skating rink|giving tuesday|thanksgiving|black friday|turkey trot|wreath/i;
   function isHoliday(ev){ return HOLIDAY_RE.test(ev.name || ''); }
   function startMinutes(ev){
@@ -682,8 +683,8 @@ html{overscroll-behavior-y:none}
     if(ha !== hb) return ha - hb;
     var ta = startMinutes(a), tb = startMinutes(b);
     if(ta === null && tb === null) return 0;
-    if(ta === null) return 1;
-    if(tb === null) return -1;
+    if(ta === null) return -1;
+    if(tb === null) return 1;
     return ta - tb;
   }
   function filtered(){
@@ -1385,7 +1386,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612191744';
+var BUILD = '202612231805';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
