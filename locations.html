@@ -101,6 +101,10 @@ body.drive .card .meta .dist{font-size:19px}
 body.drive .desc{font-size:17.5px;-webkit-line-clamp:2}
 body.drive .area,body.drive .addr{font-size:16px}
 body.drive .nearbar button{min-height:44px;font-size:15px;padding:8px 16px}
+.driverow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;margin:0 0 6px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.driverow-name{font-family:Inter,sans-serif;font-size:17px;font-weight:600;color:var(--ink);line-height:1.25}
+.driverow-dist{font-family:Inter,sans-serif;font-size:17px;font-weight:800;color:var(--ink);white-space:nowrap}
+#grid.drive-rows{display:block}
 .drive-feature{border:2px solid var(--rust);background:var(--card);border-radius:16px;padding:18px;margin:14px 0 4px;box-shadow:var(--shadow);cursor:pointer}
 .drive-feature .df-kicker{font-family:Inter,sans-serif;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--rust)}
 .drive-feature h2{font-family:"Playfair Display",serif;font-size:34px;line-height:1.05;margin:6px 0 2px}
@@ -326,7 +330,7 @@ html{overscroll-behavior-y:none}
     <div class="filters" id="pills" role="group" aria-label="Filter by kind of place"></div>
     <div class="filters mappref" role="group" aria-label="Preferred map app"><span class="mappref-label">Maps:</span><button type="button" data-mappref="google">Google Maps</button><button type="button" data-mappref="apple">Apple Maps</button><button type="button" data-mappref="osm">OpenStreetMap</button></div>
     <div class="visitedbar" id="visitedbar"><strong id="visited-count">Visited 0 of 0</strong><div class="visited-progress-track"><div class="visited-progress-fill" id="visited-fill"></div></div><button type="button" class="hidevisited" id="hide-visited" aria-pressed="false">Hide visited</button><button type="button" class="savfilter" id="saved-only" aria-pressed="false">★ Saved</button><button type="button" class="nearfilter" id="near-me" aria-pressed="false">📍 Near me</button><button type="button" class="drivefilter" id="drive-mode" aria-pressed="false">🚗 Drive</button></div>
-    <div class="nearbar" id="nearbar" hidden><span class="nearbar-label">Within:</span><button type="button" data-near-radius="5">5 mi</button><button type="button" data-near-radius="10">10 mi</button><button type="button" data-near-radius="25">25 mi</button><button type="button" data-near-radius="50">50 mi</button><button type="button" data-near-radius="nearest">Nearest 50</button></div>
+    <div class="nearbar" id="nearbar" hidden><span class="nearbar-label">Within:</span><button type="button" data-near-radius="5">5 mi</button><button type="button" data-near-radius="10">10 mi</button><button type="button" data-near-radius="25">25 mi</button><button type="button" data-near-radius="50">50 mi</button><button type="button" data-near-radius="nearest">Nearest 50</button><span id="driveview-toggle" hidden><span class="nearbar-label">View:</span><button type="button" data-drive-view="compact">Compact</button><button type="button" data-drive-view="expanded">Expanded</button></span></div>
     <p class="nearmsg" id="near-msg" hidden></p>
     <div class="count" id="count" aria-live="polite"></div>
   </div>
@@ -759,12 +763,12 @@ function inCat(r, cat){
 
 /* ---------- state ---------- */
 var rows = [], bySlug = {}, evByLoc = {}, eventsLoaded = false;
-var state = { q:'', cat:'all', town:'', county:'', geoMode:'towns', shown: PAGE, hideVisited:false, savedOnly:false, near:false, nearRadius:'25', drive:false };
+var state = { q:'', cat:'all', town:'', county:'', geoMode:'towns', shown: PAGE, hideVisited:false, savedOnly:false, near:false, nearRadius:'25', drive:false, driveView:'compact' };
 try{
   var saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-  if(saved){ state.q = saved.q||''; state.cat = saved.cat||'all'; state.town = saved.town||''; state.county = saved.county||''; state.geoMode = (saved.geoMode==='counties') ? 'counties' : 'towns'; state.hideVisited = !!saved.hideVisited; state.savedOnly = !!saved.savedOnly; state.near = !!saved.near; if(saved.nearRadius) state.nearRadius = String(saved.nearRadius); state.drive = !!saved.drive; }
+  if(saved){ state.q = saved.q||''; state.cat = saved.cat||'all'; state.town = saved.town||''; state.county = saved.county||''; state.geoMode = (saved.geoMode==='counties') ? 'counties' : 'towns'; state.hideVisited = !!saved.hideVisited; state.savedOnly = !!saved.savedOnly; state.near = !!saved.near; if(saved.nearRadius) state.nearRadius = String(saved.nearRadius); state.drive = !!saved.drive; if(saved.driveView) state.driveView = saved.driveView; }
 }catch(e){}
-function saveState(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({q:state.q, cat:state.cat, town:state.town, county:state.county, geoMode:state.geoMode, hideVisited:state.hideVisited, savedOnly:state.savedOnly, near:state.near, nearRadius:state.nearRadius, drive:state.drive})); }catch(e){} }
+function saveState(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({q:state.q, cat:state.cat, town:state.town, county:state.county, geoMode:state.geoMode, hideVisited:state.hideVisited, savedOnly:state.savedOnly, near:state.near, nearRadius:state.nearRadius, drive:state.drive, driveView:state.driveView})); }catch(e){} }
 
 /* ---------- visited (Burgers guide pattern, Nov 24, 2026) ---------- */
 var VISITED_KEY='gcloc.visited.v1';
@@ -809,6 +813,8 @@ function updateNearUI(){
   var bar=$('nearbar'); if(bar) bar.hidden=!state.near;
   document.querySelectorAll('[data-near-radius]').forEach(function(x){ x.classList.toggle('active', x.getAttribute('data-near-radius')===String(state.nearRadius)); });
   var db=$('drive-mode'); if(db) db.setAttribute('aria-pressed', state.drive?'true':'false');
+  var vt=$('driveview-toggle'); if(vt) vt.hidden=!state.drive;
+  document.querySelectorAll('[data-drive-view]').forEach(function(x){ x.classList.toggle('active', x.getAttribute('data-drive-view')===state.driveView); });
   var dn=$('drive-note'); if(dn) dn.hidden=!state.drive;
   if(document.body) document.body.classList.toggle('drive', !!state.drive);
 }
@@ -872,7 +878,15 @@ function trendOf(r){
   var blue=v>0, band=a<8?0:a<20?1:a<35?2:3;
   var colors=blue?['#6d9fd8','#3f7fd0','#1f66c2','#0f4c9c']:['#e08a7d','#d95f4b','#c93a26','#a8230f'];
   var tints=blue?['rgba(63,127,208,.10)','rgba(63,127,208,.16)','rgba(31,102,194,.22)','rgba(15,76,156,.28)']:['rgba(217,95,75,.10)','rgba(217,95,75,.16)','rgba(201,58,38,.22)','rgba(168,35,15,.28)'];
-  return { color:colors[band], tint:tints[band], arrow:blue?'\u25BC':'\u25B2' };
+  var rowTints=blue?['rgba(63,127,208,.16)','rgba(63,127,208,.24)','rgba(31,102,194,.32)','rgba(15,76,156,.40)']:['rgba(217,95,75,.16)','rgba(217,95,75,.24)','rgba(201,58,38,.32)','rgba(168,35,15,.40)'];
+  return { color:colors[band], tint:tints[band], rowTint:rowTints[band], arrow:blue?'\u25BC':'\u25B2' };
+}
+function driveRowHTML(r){
+  var tr=trendOf(r);
+  return '<div class="driverow" data-goto="'+esc(r.slug)+'" role="link" tabindex="0"'
+    +(tr?' style="background:'+tr.rowTint+'"':'')
+    +'><span class="driverow-name">'+esc(r.name)+'</span>'
+    +'<span class="driverow-dist"'+(tr?' style="color:'+tr.color+'"':'')+'>'+(r._dist!=null?fmtDist(r._dist)+' mi'+(tr?' '+tr.arrow:''):'')+'</span></div>';
 }
 function distSpan(r){
   var tr=trendOf(r);
@@ -1529,6 +1543,8 @@ function renderGrid(reset){
   renderFilterSummary(); /* every selection path funnels through renderGrid — refreshing the minimized panel's per-section summary here keeps it live for category, county, town, search, and visited changes alike (Dave, Dec 6, 2026) */
   if(!dataReady) return;
   var list=filtered();
+  var compactDrive = !!(state.drive && state.near && state.driveView==='compact');
+  grid.classList.toggle('drive-rows', compactDrive);
   syncOverviewMap(list);
   var total=rows.length;
   var markers=rows.filter(function(r){return r._cat==='marker';}).length;
@@ -1548,7 +1564,9 @@ function renderGrid(reset){
   }
   grid.style.minHeight='';
   var wide = window.innerWidth>760;
-  if(wide){
+  if(compactDrive){
+    grid.innerHTML=slice.map(driveRowHTML).join('');
+  } else if(wide){
     var a='', b='';
     slice.forEach(function(r,i){ if(i%2===0) a+=cardHTML(r); else b+=cardHTML(r); });
     grid.innerHTML='<div class="grid-cols"><div class="grid-col">'+a+'</div><div class="grid-col">'+b+'</div></div>';
@@ -2165,6 +2183,9 @@ document.addEventListener('visibilitychange', function(){
 document.querySelectorAll('[data-near-radius]').forEach(function(x){
   x.addEventListener('click', function(){ state.nearRadius=x.getAttribute('data-near-radius'); saveState(); updateNearUI(); renderPills(); renderGrid(true); });
 });
+document.querySelectorAll('[data-drive-view]').forEach(function(x){
+  x.addEventListener('click', function(){ state.driveView=x.getAttribute('data-drive-view'); saveState(); updateNearUI(); renderGrid(true); });
+});
 updateNearUI();
 var detailSaveBtn=$('detail-save');
 if(detailSaveBtn){ detailSaveBtn.addEventListener('click', function(){
@@ -2382,7 +2403,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612242103';
+var BUILD = '202612242113';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
