@@ -841,6 +841,43 @@ function requestNear(scroll){
    filters. iOS pauses watch callbacks in the background; the drive note
    under the near bar says so on the page. */
 var driveWatchId=null, driveAnchor=null, driveLastRefresh=0;
+/* Doppler trend (Dave, Dec 24, 2026): in Drive mode the distance readout
+   is colored by closing/opening rate \u2014 blue approaching (blueshift),
+   red receding (redshift) \u2014 with a \u25B2/\u25BC mark beside it
+   (\u25BC distance falling, \u25B2 rising) so the cue survives glare and
+   color blindness. Rate = mean of the last 3 refresh-to-refresh distance
+   deltas, in mph of closing speed; a \u00B11.5 mph dead-band reads neutral
+   so the color never strobes on a straight road or at a stoplight. Bands:
+   1.5\u20138 pale, 8\u201320 medium, 20\u201335 strong, over 35 deepest. */
+var drivePrevDist={}, driveRateHist={}, driveRateTick=0;
+function updateDriveRates(now){
+  var dtH=(now-driveRateTick)/3600000;
+  rows.forEach(function(r){
+    if(r._dist==null){ r._rate=null; return; }
+    var prev=drivePrevDist[r.slug];
+    if(prev!=null && dtH>0){
+      var rate=(prev-r._dist)/dtH;
+      var h=driveRateHist[r.slug]||(driveRateHist[r.slug]=[]);
+      h.push(rate); if(h.length>3) h.shift();
+      r._rate=h.reduce(function(a,b){ return a+b; },0)/h.length;
+    }
+    drivePrevDist[r.slug]=r._dist;
+  });
+  driveRateTick=now;
+}
+function trendOf(r){
+  if(!state.drive || r._rate==null) return null;
+  var v=r._rate, a=Math.abs(v);
+  if(a<1.5) return null;
+  var blue=v>0, band=a<8?0:a<20?1:a<35?2:3;
+  var colors=blue?['#6d9fd8','#3f7fd0','#1f66c2','#0f4c9c']:['#e08a7d','#d95f4b','#c93a26','#a8230f'];
+  var tints=blue?['rgba(63,127,208,.10)','rgba(63,127,208,.16)','rgba(31,102,194,.22)','rgba(15,76,156,.28)']:['rgba(217,95,75,.10)','rgba(217,95,75,.16)','rgba(201,58,38,.22)','rgba(168,35,15,.28)'];
+  return { color:colors[band], tint:tints[band], arrow:blue?'\u25BC':'\u25B2' };
+}
+function distSpan(r){
+  var tr=trendOf(r);
+  return '<span class="dist"'+(tr?' style="color:'+tr.color+';font-weight:800"':'')+'>\uD83D\uDCCD '+fmtDist(r._dist)+' mi'+(tr?' '+tr.arrow:'')+'</span>';
+}
 function driveRefresh(pos, force){
   nearPos={ lat: pos.coords.latitude, lng: pos.coords.longitude };
   noteFix(nearPos.lat, nearPos.lng);
@@ -852,6 +889,7 @@ function driveRefresh(pos, force){
   driveAnchor={ lat: nearPos.lat, lng: nearPos.lng };
   driveLastRefresh=now;
   computeDistances();
+  updateDriveRates(now);
   state.near=true;
   saveState(); updateNearUI(); renderPills(); renderGrid(true);
 }
@@ -868,8 +906,10 @@ function stopDriveWatch(){
   if(driveWatchId!=null){ navigator.geolocation.clearWatch(driveWatchId); driveWatchId=null; }
   if(state.drive){ state.drive=false; saveState(); }
   updateNearUI();
-  var df=$('drive-feature'); if(df){ df.hidden=true; df.innerHTML=''; df.onclick=null; }
+  var df=$('drive-feature'); if(df){ df.hidden=true; df.innerHTML=''; df.onclick=null; df.style.background=''; df.style.borderColor=''; }
   var cu=$('coming-up'); if(cu) cu.hidden=true;
+  drivePrevDist={}; driveRateHist={}; driveRateTick=0;
+  rows.forEach(function(r){ r._rate=null; });
 }
 function setDrive(on){
   if(on){ state.drive=true; saveState(); updateNearUI(); startDriveWatch(); }
@@ -880,15 +920,18 @@ function renderDriveFeature(list){
   var cu=$('coming-up');
   if(!state.drive || !state.near || !nearPos || !list || !list.length || list[0]._dist==null){ el.hidden=true; el.innerHTML=''; el.onclick=null; if(cu) cu.hidden=true; return; }
   var r=list[0];
+  var tr=trendOf(r);
   var area=[r.city, r.region].filter(Boolean).join(' \u00B7 ');
   var desc=r.long_description || r.short_description || '';
   el.innerHTML='<div class="df-kicker">Nearest now</div>'
     +'<h2>'+esc(r.name)+'</h2>'
-    +'<div class="df-dist">\uD83D\uDCCD '+fmtDist(r._dist)+' mi away</div>'
+    +'<div class="df-dist"'+(tr?' style="color:'+tr.color+'"':'')+'>\uD83D\uDCCD '+fmtDist(r._dist)+' mi away'+(tr?' '+tr.arrow:'')+'</div>'
     +(area?'<p class="df-area">'+esc(area)+'</p>':'')
     +(desc?'<p class="df-desc">'+esc(desc)+'</p>':'')
     +'<div class="df-actions"><button type="button" class="df-btn" id="df-save">'+(savedSet[r.slug]?'\u2605 Saved':'\u2606 Save')+'</button><a class="df-btn" id="df-dir" target="_blank" rel="noopener" href="'+esc(mapsURL(r))+'">Directions \u2192</a></div>'
     +'<p class="df-hint">Tap for details</p>';
+  el.style.background=tr?tr.tint:'';
+  el.style.borderColor=tr?tr.color:'';
   el.onclick=function(){ goToDetail(r.slug); };
   var sv=$('df-save'); if(sv) sv.addEventListener('click', function(e){ e.stopPropagation(); toggleSaved(r.slug); renderDriveFeature(list); });
   var dr=$('df-dir'); if(dr) dr.addEventListener('click', function(e){ e.stopPropagation(); });
@@ -1433,7 +1476,7 @@ function cardHTML(r){
     h+='</figure>';
   }
   h+='<div class="cardbody">';
-  h+='<div class="meta"><span>'+esc(CAT_LABEL[r._cat])+'</span>'+(state.near && nearPos && r._dist!=null?'<span class="dist">\uD83D\uDCCD '+fmtDist(r._dist)+' mi</span>':'')+(eventsLoaded && evs.length?'<span class="evcount">'+evs.length+' upcoming event'+(evs.length>1?'s':'')+'</span>':'')+'</div>';
+  h+='<div class="meta"><span>'+esc(CAT_LABEL[r._cat])+'</span>'+(state.near && nearPos && r._dist!=null?distSpan(r):'')+(eventsLoaded && evs.length?'<span class="evcount">'+evs.length+' upcoming event'+(evs.length>1?'s':'')+'</span>':'')+'</div>';
   h+='<h3 class="card-title-link" data-goto="'+esc(r.slug)+'" tabindex="0" role="link">'+esc(r.name)+'</h3>';
   var area=[r.city, r.region].filter(Boolean).join(' · ');
   if(area) h+='<p class="area">'+esc(area)+'</p>';
@@ -2339,7 +2382,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612242059';
+var BUILD = '202612242103';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
