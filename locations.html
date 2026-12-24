@@ -107,6 +107,9 @@ body.drive .nearbar button{min-height:44px;font-size:15px;padding:8px 16px}
 .driverow-info{font-family:Inter,sans-serif;font-size:13.5px;font-weight:500;color:var(--muted);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .driverow-dist{font-family:Inter,sans-serif;font-size:17px;font-weight:800;color:var(--ink);white-space:nowrap}
 #grid.drive-rows{display:block}
+.card.is-nearest{box-shadow:0 0 0 2px var(--rust),var(--shadow)}
+.card.is-nearest::after{content:'Nearest';position:absolute;top:10px;right:10px;background:var(--rust);color:#fff;font-family:Inter,sans-serif;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;z-index:3}
+.driverow.is-nearest{box-shadow:0 0 0 2px var(--rust)}
 .drive-feature{border:2px solid var(--rust);background:var(--card);border-radius:16px;padding:18px;margin:14px 0 4px;box-shadow:var(--shadow);cursor:pointer}
 .drive-feature .df-kicker{font-family:Inter,sans-serif;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--rust)}
 .drive-feature h2{font-family:"Playfair Display",serif;font-size:34px;line-height:1.05;margin:6px 0 2px}
@@ -886,10 +889,11 @@ function trendOf(r){
   return { color:colors[band], tint:tints[band], rowTint:rowTints[band], arrow:blue?'\u25B2':'\u25BC' };
 }
 var DRIVE_TYPE_LABELS={food:'Restaurant',winery:'Winery',sight:'Sight',road:'Road',marker:'Historical marker'};
-function driveRowHTML(r){
+function driveRowHTML(r, nearest){
   var tr=trendOf(r);
   var info=[DRIVE_TYPE_LABELS[r._cat]||'', r.city||''].filter(Boolean).join(' \u00B7 ');
-  return '<div class="driverow" data-goto="'+esc(r.slug)+'" role="link" tabindex="0"'
+  if(nearest) info='Nearest'+(info?' \u00B7 '+info:'');
+  return '<div class="driverow'+(nearest?' is-nearest':'')+'" data-goto="'+esc(r.slug)+'" role="link" tabindex="0"'
     +(tr?' style="background:'+tr.rowTint+'"':'')
     +'><span class="driverow-main"><span class="driverow-name">'+esc(r.name)+'</span>'
     +(info?'<span class="driverow-info">'+esc(info)+'</span>':'')
@@ -938,27 +942,56 @@ function setDrive(on){
   else { stopDriveWatch(); }
 }
 function renderDriveFeature(list){
-  var el=$('drive-feature'); if(!el) return;
-  var cu=$('coming-up');
-  if(!state.drive || !state.near || !nearPos || !list || !list.length || list[0]._dist==null){ el.hidden=true; el.innerHTML=''; el.onclick=null; if(cu) cu.hidden=true; return; }
-  var r=list[0];
-  var tr=trendOf(r);
-  var area=[r.city, r.region].filter(Boolean).join(' \u00B7 ');
-  var desc=r.long_description || r.short_description || '';
-  el.innerHTML='<div class="df-kicker">Nearest now</div>'
-    +'<h2>'+esc(r.name)+'</h2>'
-    +'<div class="df-dist"'+(tr?' style="color:'+tr.color+'"':'')+'>\uD83D\uDCCD '+fmtDist(r._dist)+' mi away'+(tr?' '+tr.arrow:'')+'</div>'
-    +(area?'<p class="df-area">'+esc(area)+'</p>':'')
-    +(desc?'<p class="df-desc">'+esc(desc)+'</p>':'')
-    +'<div class="df-actions"><button type="button" class="df-btn" id="df-save">'+(savedSet[r.slug]?'\u2605 Saved':'\u2606 Save')+'</button><a class="df-btn" id="df-dir" target="_blank" rel="noopener" href="'+esc(mapsURL(r))+'">Directions \u2192</a></div>'
-    +'<p class="df-hint">Tap for details</p>';
-  el.style.background=tr?tr.tint:'';
-  el.style.borderColor=tr?tr.color:'';
-  el.onclick=function(){ goToDetail(r.slug); };
-  var sv=$('df-save'); if(sv) sv.addEventListener('click', function(e){ e.stopPropagation(); toggleSaved(r.slug); renderDriveFeature(list); });
-  var dr=$('df-dir'); if(dr) dr.addEventListener('click', function(e){ e.stopPropagation(); });
-  el.hidden=false;
-  if(cu) cu.hidden = list.length < 2;
+  /* Retired (Dave, Dec 24, 2026): the oversized "Nearest now" feature card
+     made everything below it shift whenever the nearest place changed. The
+     nearest place is now simply the first row/card in the list, same height
+     as its neighbors, marked with a "Nearest" tag and a rust ring (the
+     is-nearest class in cardHTML/driveRowHTML). This function remains only
+     to keep the retired elements hidden. */
+  var el=$('drive-feature'); if(el){ el.hidden=true; el.innerHTML=''; el.onclick=null; el.style.background=''; el.style.borderColor=''; }
+  var cu=$('coming-up'); if(cu) cu.hidden=true;
+}
+/* FLIP glide for Drive re-sorts (Dave, Dec 24, 2026): when a Drive refresh
+   re-sorts the list, items glide to their new slots (~380 ms) instead of
+   jump-cutting. Positions are captured before the re-render (a rect read
+   mid-glide gives the visual position, so consecutive re-sorts chain
+   correctly) and each surviving item is inverted by the delta, then
+   transitioned home. Skipped under prefers-reduced-motion and for moves
+   longer than ~1.5 viewports. */
+function flipItems(){
+  var out=[];
+  grid.querySelectorAll('.driverow').forEach(function(el){ out.push(el); });
+  if(!out.length) grid.querySelectorAll(':scope > .card').forEach(function(el){ out.push(el); });
+  return out;
+}
+function flipSlug(el){
+  var g=el.getAttribute('data-goto');
+  if(g) return g;
+  var id=el.getAttribute('id')||'';
+  return id.indexOf('card-')===0 ? id.slice(5) : null;
+}
+function captureFlip(){
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  var map={};
+  flipItems().forEach(function(el){ var s=flipSlug(el); if(s) map[s]=el.getBoundingClientRect().top; });
+  return Object.keys(map).length ? map : null;
+}
+function playFlip(map){
+  flipItems().forEach(function(el){
+    var s=flipSlug(el); if(!s || !(s in map)) return;
+    var dy=map[s]-el.getBoundingClientRect().top;
+    if(!dy || Math.abs(dy)>window.innerHeight*1.5) return;
+    var isRow=el.classList.contains('driverow');
+    el.style.transition='none';
+    el.style.transform='translateY('+dy+'px)';
+    if(isRow) el.style.position='relative';
+    el.style.zIndex='2';
+    requestAnimationFrame(function(){
+      el.style.transition='transform 380ms cubic-bezier(.22,.9,.28,1)';
+      el.style.transform='';
+      setTimeout(function(){ el.style.transition=''; el.style.transform=''; el.style.zIndex=''; if(isRow) el.style.position=''; }, 430);
+    });
+  });
 }
 
 
@@ -1486,11 +1519,11 @@ function applyMapPref(){
   }
 }
 var SHARE_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>';
-function cardHTML(r){
+function cardHTML(r, nearest){
   var evs=evByLoc[r.slug]||[];
   var isV=!!visited[r.slug];
   var isS=!!savedSet[r.slug];
-  var h='<article class="card'+(isV?' visited':'')+'" id="card-'+esc(r.slug)+'" data-cat="'+r._cat+'">';
+  var h='<article class="card'+(isV?' visited':'')+(nearest?' is-nearest':'')+'" id="card-'+esc(r.slug)+'" data-cat="'+r._cat+'">';
   h+='<span class="visited-stamp">✓ Visited</span>';
   if(r.photo_url){
     h+='<figure class="photofig"><button class="photo-btn" type="button" data-goto="'+esc(r.slug)+'" aria-label="View details for '+esc(r.name)+'"><img class="cardphoto" loading="lazy" src="'+esc(r.photo_url)+'" alt="Photo of '+esc(r.name)+'"></button>';
@@ -1558,6 +1591,7 @@ function renderGrid(reset){
   var markers=rows.filter(function(r){return r._cat==='marker';}).length;
   var photos=rows.filter(function(r){return r.photo_url;}).length;
   countEl.textContent='Showing '+Math.min(state.shown,list.length)+' of '+list.length+' locations'+(list.length!==total?' (filtered from '+total+')':'')+' · '+total+' in the database ('+markers+' markers · '+photos+' with photos)';
+  var driveList = !!(state.drive && state.near);
   var slice=list.slice(0, state.shown);
   if(!slice.length){
     /* Keep the page tall enough for the filter-change scroll reset to
@@ -1571,18 +1605,20 @@ function renderGrid(reset){
     renderDriveFeature(null); grid.innerHTML=emptyHTML(); moreBtn.classList.add('hidden'); wireGrid(); wireEmpty(); return;
   }
   grid.style.minHeight='';
+  var flipFrom = driveList ? captureFlip() : null;
   var wide = window.innerWidth>760;
   if(compactDrive){
-    grid.innerHTML=slice.map(driveRowHTML).join('');
+    grid.innerHTML=slice.map(function(r,i){ return driveRowHTML(r, driveList && i===0); }).join('');
   } else if(wide){
     var a='', b='';
-    slice.forEach(function(r,i){ if(i%2===0) a+=cardHTML(r); else b+=cardHTML(r); });
+    slice.forEach(function(r,i){ if(i%2===0) a+=cardHTML(r, driveList && i===0); else b+=cardHTML(r, false); });
     grid.innerHTML='<div class="grid-cols"><div class="grid-col">'+a+'</div><div class="grid-col">'+b+'</div></div>';
   } else {
-    grid.innerHTML=slice.map(cardHTML).join('');
+    grid.innerHTML=slice.map(function(r,i){ return cardHTML(r, driveList && i===0); }).join('');
   }
   moreBtn.classList.toggle('hidden', state.shown>=list.length);
   wireGrid();
+  if(flipFrom) playFlip(flipFrom);
   renderDriveFeature(list);
 }
 function wireGrid(){
@@ -2411,7 +2447,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612242125';
+var BUILD = '202612242142';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
