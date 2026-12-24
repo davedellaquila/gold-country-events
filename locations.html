@@ -194,6 +194,17 @@ body.drive .nearbar button{min-height:44px;font-size:15px;padding:8px 16px}
 .more-btn{min-height:44px;padding:11px 22px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14.5px;cursor:pointer;box-shadow:var(--shadow)}
 .more-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .empty{font-family:Inter,sans-serif;color:var(--muted);text-align:center;padding:34px 10px;font-size:15px}
+
+.loadwrap{grid-column:1/-1;text-align:center;padding:44px 10px;font-family:Inter,sans-serif;color:var(--muted)}
+.spinner{width:30px;height:30px;margin:0 auto 14px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--rust);animation:loadspin .9s linear infinite}
+@keyframes loadspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spinner{animation-duration:2.4s}}
+.loadmsg{font-size:15px;margin:0}
+.loadsub{font-size:13px;margin:6px 0 0}
+.bootload{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(24,18,10,.30);padding:20px}
+.bootload[hidden]{display:none}
+.bootload-card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:28px 30px 24px;text-align:center;max-width:340px;font-family:Inter,sans-serif;color:var(--muted)}
+.bootload-card .loadmsg{font-size:16.5px;color:var(--ink);font-weight:600}
 .empty-btns{margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .empty-btn{font-family:Inter,sans-serif;font-size:14px;font-weight:600;padding:9px 16px;border-radius:999px;border:1px solid var(--rust);background:var(--rust);color:#fff;cursor:pointer}
 .empty-btn[data-empty="nearoff"],.empty-btn[data-empty="clear"]{background:transparent;color:var(--rust)}
@@ -209,6 +220,7 @@ footer{font-family:Inter,sans-serif;font-size:12.5px;color:var(--muted);margin-t
 .map-viewer-hint{margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font-family:Inter,sans-serif;font-size:14px;font-weight:600;color:var(--ink);background:var(--paper);border-top:1px solid var(--line);text-align:center}
 .map-expand-btn{width:34px;height:34px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;line-height:1;cursor:pointer;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:0}
 .map-dark-btn{width:34px;height:34px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;line-height:1;cursor:pointer;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:0}
+.leaflet-container.mapdark .leaflet-tile-pane{filter:brightness(.72) invert(100%) hue-rotate(180deg) contrast(1.5) saturate(.45)}
 .viewer img{max-width:96vw;max-height:84vh;object-fit:contain;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.5);-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .viewer-cap{color:#f5ead8;font-family:Inter,sans-serif;font-size:13.5px;margin:12px 0 0;text-align:center}
 .viewer-close{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff;font-size:20px;cursor:pointer;line-height:1;z-index:2}
@@ -284,12 +296,13 @@ a[href^="tel:"]{color:inherit;text-decoration:underline;text-decoration-thicknes
 #ovmap .leaflet-control-zoom a,#detail-map .leaflet-control-zoom a,#map-viewer-map .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;font-size:24px;font-weight:700;background:var(--card);color:var(--ink);border:0}
 #ovmap .leaflet-control-zoom a:hover,#detail-map .leaflet-control-zoom a:hover,#map-viewer-map .leaflet-control-zoom a:hover{background:var(--line)}
 #ovmap .leaflet-control-zoom a+a,#detail-map .leaflet-control-zoom a+a,#map-viewer-map .leaflet-control-zoom a+a{border-top:1px solid var(--line)}
-#ovmap .map-expand-btn,#detail-map .map-expand-btn,#ovmap .map-dark-btn,#detail-map .map-dark-btn,#map-viewer-map .map-dark-btn{width:44px;height:44px;font-size:20px;border-radius:12px}
+#ovmap .map-expand-btn,#detail-map .map-expand-btn,#ovmap .map-dark-btn,#detail-map .map-dark-btn,#map-viewer-map .map-dark-btn,#detail-map .map-me-btn,#map-viewer-map .map-me-btn{width:44px;height:44px;font-size:20px;border-radius:12px}
 
 html{overscroll-behavior-y:none}
 </style>
 </head>
 <body>
+<div class="bootload" id="bootload" role="status" aria-live="polite"><div class="bootload-card"><div class="spinner" aria-hidden="true"></div><p class="loadmsg">Loading the Gold Country’s places…</p><p class="loadsub"></p></div></div>
 <div class="wrap" id="list-view">
   <div class="hero">
     <div class="hero-brand">
@@ -300,7 +313,7 @@ html{overscroll-behavior-y:none}
       </div>
     </div>
     <p class="lede">Every place in the database — <strong>historical markers, wineries, diners, distilleries, sights and great California roads</strong> across the Mother Lode, the Sierra foothills and beyond. Every place has its own page; tap a card for the full story, or copy its link to share it.</p>
-    <p class="hero-link">Looking for what's going on? <a href="https://events.fiddletowngazette.com/">Browse the Gold Country events calendar →</a></p>
+    <p class="hero-link">From the <a href="https://fiddletowngazette.com/">Fiddletown Gazette</a>. Looking for what's going on? <a href="https://events.fiddletowngazette.com/">Browse the Gold Country events calendar →</a></p>
     <p class="hero-summary"><span class="pill" id="hero-summary">Loading places…</span></p>
   </div>
   <div class="controls" id="controls">
@@ -319,7 +332,7 @@ html{overscroll-behavior-y:none}
   </div>
   <section id="drive-feature" class="drive-feature" hidden></section>
   <h2 id="coming-up" class="coming-up" hidden>Coming up</h2>
-  <div class="grid" id="grid"><p class="empty" id="loading">Loading places…</p></div>
+  <div class="grid" id="grid"><div class="loadwrap" id="loading" role="status" aria-live="polite"><div class="spinner" aria-hidden="true"></div><p class="loadmsg">Loading the Gold Country’s places…</p><p class="loadsub" id="loadsub"></p></div></div>
   <div class="morewrap"><button class="more-btn hidden" id="more" type="button">Show more places</button></div>
   <p class="drivenote" id="drive-note" hidden>Drive mode is live while this page is open — iOS pauses location updates when the app is in the background, so keep the page up while you roll.</p>
   <section class="ovmap-wrap" id="ovmap-wrap" aria-label="Map of the places in the current view">
@@ -327,7 +340,7 @@ html{overscroll-behavior-y:none}
     <p class="ovmap-cap" id="ovmap-cap">The map loads as you scroll to it.</p>
     <div class="ovmap" id="ovmap"></div>
   </section>
-  <footer>Places are drawn live from the Gold Country places database — the same records the Fiddletown Gazette prints from. Marker texts and photos come from the Historical Marker Database (HMdb) unless credited otherwise. <a href="https://events.fiddletowngazette.com/">Events calendar →</a></footer>
+  <footer>Places are drawn live from the Gold Country places database — the same records the Fiddletown Gazette prints from. Marker texts and photos come from the Historical Marker Database (HMdb) unless credited otherwise. <a href="https://fiddletowngazette.com/">Fiddletown Gazette →</a> · <a href="https://events.fiddletowngazette.com/">Events calendar →</a> · <a href="https://places.lenwoodgazette.com/">Lenwood Places →</a></footer>
 </div>
 
 <div id="detail-view" hidden>
@@ -434,7 +447,7 @@ function normName(s){ return (s||'').toLowerCase().replace(/&/g,'and').replace(/
 /* Roads (Dave, Nov 29, 2026): the California Roads catalog — category 'road'
    in the table is authoritative; this slug set is the fallback derivation. */
 var ROAD_SLUGS = {"highway-36-red-bluff-to-fortuna":1,"highway-130-mt-hamilton-road":1,"highway-1-leggett-section":1,"highway-1-north-san-francisco-to-leggett":1,"highway-1-big-sur":1,"highway-25-hollister-to-parkfield":1,"highway-175-hopland-grade":1,"bitterwater-road":1,"highway-26-pioneer-to-mokelumne-hill":1,"pine-flat-road":1,"mosquito-road-placerville":1,"highway-190-sequoia-national-forest":1,"highway-229-rossis-driveway":1,"highway-245-woodlake-to-pinehurst":1,"boyd-road-drum-valley-road":1,"highway-180-kings-canyon":1,"hudson-ranch-road-cerro-noroeste":1,"lonoak-road-king-city":1,"peachy-canyon-adelaida-loop":1,"black-mountain-road-pozo":1,"highway-155-woody-to-lake-isabella":1,"gold-lakes-highway":1,"highway-49-little-dragon":1,"highway-49-nevada-city-to-downieville":1,"highway-4-ebbetts-pass":1,"highway-89-monitor-pass":1,"highway-108-sonora-pass":1,"skaggs-springs-road":1,"sherman-pass-nine-mile-canyon":1,"jesus-maria-road":1,"cat-creek-road":1,"panther-creek-road":1,"salt-springs-road":1,"omo-ranch-road":1,"north-south-road":1,"mormon-emigrant-trail":1,"highway-9-saratoga-to-santa-cruz":1,"skyline-boulevard-highway-35":1,"tunitas-creek-road":1,"kings-mountain-road":1,"highway-92-half-moon-bay-to-san-mateo":1,"highway-1-san-francisco-to-santa-cruz":1,"pescadero-creek-road":1,"mckean-road-san-jose":1,"tiger-creek-road":1,"ellis-road":1,"bear-river-road":1,"silver-fork-road":1,"wentworth-springs-road":1,"ice-house-road":1,"highway-84-la-honda-road":1,"old-la-honda-road":1,"page-mill-road":1,"alpine-road-west":1,"stage-road-san-gregorio-pescadero":1,"highway-236-china-grade-big-basin":1,"bear-creek-road-boulder-creek":1,"uvas-road":1,"mosquito-ridge-road":1};
-var WINERY_NAMES = {'lusso della terra':1, 'chateau davell':1, 'home of the zin man':1, 'cantiga wineworks':1, 'wine tree farm':1, 'wine tree farm — amador city store':1};
+var WINERY_NAMES = {'lusso della terra':1, 'chateau davell':1, 'home of the zin man':1, 'cantiga wineworks':1, 'wine tree farm':1, 'wine tree farm — amador city store':1, 'the end of nowhere':1};
 /* Eateries whose names carry no food signal at all (chains and proper names) —
    classified food by slug so they never land in Sights & viewpoints. */
 var FOOD_SLUGS = {'big-a-root-beer':1, 'covers-apple-ranch':1, 'grounds':1, 'la-hacienda-de-los-velardes':1, 'local-press':1, 'louie-olivers':1, 'mcdonalds':1, 'starbucks':1, 'subway':1, 'plate-88':1, 'seven-sisters':1, 'the-armory':1, 'the-green-room-social-club':1, 'the-kilted-viking':1, 'the-parlor':1, 'the-service-station':1, 'the-standard-pour':1};
@@ -686,7 +699,7 @@ function isAsian(r){
    — verified open and taking guests. A verified slug set, not a signal:
    inn/hotel/lodge names overmatch (restaurants, plaques, breweries).
    Historical-marker hotels stay OUT — plaques, not places to stay. */
-var LODGING_SLUGS = { 'caples-lake-resort': 1, 'kit-carson-lodge': 1, 'plasses-resort': 1, 'yosemite-bug-rustic-mountain-resort': 1, 'evergreen-lodge-at-yosemite': 1, 'brookdale-lodge': 1, 'imperial-hotel-restaurant': 1, 'hotel-de-anza': 1, 'hotel-sutter': 1, 'murphys-historic-hotel-and-saloon': 1, 'national-hotel-and-restaurant': 1, 'hotel-leger-restaurant-and-saloon': 1, 'golden-gate-saloon-holbrooke-hotel': 1, 'the-national-bar': 1, 'volcano-union-inn-and-pub': 1, 'georgetown-hotel-and-saloon': 1, 'kirkwood-inn-and-saloon': 1, 'lake-alpine-lodge': 1, 'west-shore-cafe-and-inn': 1, 'rush-creek-lodge-and-spa': 1, 'firefall-ranch': 1, 'the-groveland-hotel': 1, 'the-national-exchange-hotel': 1, 'national-hotel-jackson': 1, 'hanford-house-inn': 1, 'sutter-creek-inn': 1, 'the-victoria-inn': 1, 'eden-vale-inn': 1, 'tenaya-at-yosemite': 1, 'yosemite-view-lodge': 1, 'the-ahwahnee': 1, 'yosemite-valley-lodge': 1, 'curry-village': 1 };
+var LODGING_SLUGS = { 'caples-lake-resort': 1, 'kit-carson-lodge': 1, 'plasses-resort': 1, 'yosemite-bug-rustic-mountain-resort': 1, 'evergreen-lodge-at-yosemite': 1, 'brookdale-lodge': 1, 'imperial-hotel-restaurant': 1, 'hotel-de-anza': 1, 'hotel-sutter': 1, 'murphys-historic-hotel-and-saloon': 1, 'national-hotel-and-restaurant': 1, 'hotel-leger-restaurant-and-saloon': 1, 'golden-gate-saloon-holbrooke-hotel': 1, 'the-national-bar': 1, 'volcano-union-inn-and-pub': 1, 'georgetown-hotel-and-saloon': 1, 'kirkwood-inn-and-saloon': 1, 'lake-alpine-lodge': 1, 'west-shore-cafe-and-inn': 1, 'rush-creek-lodge-and-spa': 1, 'firefall-ranch': 1, 'the-groveland-hotel': 1, 'the-national-exchange-hotel': 1, 'national-hotel-jackson': 1, 'hanford-house-inn': 1, 'sutter-creek-inn': 1, 'the-victoria-inn': 1, 'eden-vale-inn': 1, 'tenaya-at-yosemite': 1, 'yosemite-view-lodge': 1, 'the-ahwahnee': 1, 'yosemite-valley-lodge': 1, 'curry-village': 1, 'dutch-flat-hotel': 1 };
 function isLodging(r){ return !!LODGING_SLUGS[r.slug]; }
 /* Out of state (Dave, Dec 16, 2026): the Roads catalog's out-of-state
    corner. A verified slug set. These records carry region = the state
@@ -724,6 +737,10 @@ function inCat(r, cat){
   if(cat==='all') return true;
   if(TAGS[cat]) return !!TAGS[cat][r.slug];
   if(TAGFNS[cat]) return TAGFNS[cat](r);
+  /* Dual membership (Dave, Dec 17, 2026): a record filed under another
+     category whose name is on the winery list (The End of Nowhere — a
+     winery kitchen filed as food) also belongs under Wineries. */
+  if(cat==='winery' && WINERY_NAMES[(r.name||'').toLowerCase()]) return true;
   return r._cat===cat;
 }
 /* Winery region filter — RETIRED Nov 25, 2026 (Dave's scoping ruling).
@@ -1098,7 +1115,7 @@ function facetTowns(){
 }
 function renderPills(){
   var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, cafes:0, grills:0, mexican:0, cider:0, bbq:0, sandwiches:0, poi:0, other:0, overlooks:0, pullouts:0, lakes:0, waterfalls:0, breweries:0, lodging:0, outofstate:0};
-  rows.forEach(function(r){ if(isOutOfState(r)){ if(state.hideVisited && visited[r.slug]) return; if(state.savedOnly && !savedSet[r.slug]) return; var oq=normName(state.q); if(oq && r._hay.indexOf(oq)===-1) return; counts.outofstate++; return; } if(!passesExcept(r, 'cat')) return; counts.all++; counts[r._cat]++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
+  rows.forEach(function(r){ if(isOutOfState(r)){ if(state.hideVisited && visited[r.slug]) return; if(state.savedOnly && !savedSet[r.slug]) return; var oq=normName(state.q); if(oq && r._hay.indexOf(oq)===-1) return; counts.outofstate++; return; } if(!passesExcept(r, 'cat')) return; counts.all++; counts[r._cat]++; if(r._cat!=='winery' && WINERY_NAMES[(r.name||'').toLowerCase()]) counts.winery++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
   var html='';
   CATS.forEach(function(c){
     html+='<button type="button" data-cat="'+c.id+'" class="'+(state.cat===c.id?'active':(counts[c.id]===0?'zero':''))+'" aria-pressed="'+(state.cat===c.id)+'">'+esc(c.label)+' ('+counts[c.id]+')</button>';
@@ -1640,13 +1657,49 @@ function addPin(map, parent, pins, ll, html, fill){
   hit.addTo(parent);
   pins.push(hit);
 }
-function noteFix(lat, lng){ userPos={lat:lat, lng:lng}; paintDot(ovDotLayer); }
+function noteFix(lat, lng){ userPos={lat:lat, lng:lng}; paintDot(ovDotLayer); refreshPlaceDots(); }
 function maybeFetchFixForDot(){
   if(userPos || !navigator.geolocation) return;
   function go(){ navigator.geolocation.getCurrentPosition(function(p){ noteFix(p.coords.latitude, p.coords.longitude); }, function(){}, {enableHighAccuracy:false, timeout:10000, maximumAge:300000}); }
   if(navigator.permissions && navigator.permissions.query){
     navigator.permissions.query({name:'geolocation'}).then(function(st){ if(st.state==='granted') go(); }).catch(function(){});
   }
+}
+/* Blue dot + recenter on the place maps (Dave, Dec 22, 2026): the detail
+   and full-screen place maps draw the same fix Near me already holds
+   (userPos via noteFix) as the standard blue dot, so a reader can see
+   where they stand relative to the pin. The dot never prompts — the
+   only fetch is the silent already-granted one the list map uses. When
+   reader and pin are within ~25 mi the view fits both; farther apart
+   the pin keeps its framing and the dot is simply there when in view. */
+var detailDotLayer=null, fsDotLayer=null, detailPin=null, fsPin=null, detailMeCtl=null, fsMeCtl=null;
+function fitDotIfClose(map, pinLL){
+  if(!userPos || !pinLL) return;
+  if(distMi(userPos.lat, userPos.lng, pinLL[0], pinLL[1])<=25){
+    try{ map.fitBounds(L.latLngBounds([pinLL, [userPos.lat, userPos.lng]]), {padding:[44,44], maxZoom:15, animate:false}); }catch(e){}
+  }
+}
+function addMeControl(map){
+  var MC=L.Control.extend({ options:{position:'bottomright'}, onAdd:function(){
+    var b=document.createElement('button'); b.type='button'; b.className='map-me-btn';
+    b.textContent='\u25ce'; b.title='Center on my location'; b.setAttribute('aria-label','Center on my location');
+    L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
+    b.addEventListener('click', function(){ if(userPos) map.flyTo([userPos.lat, userPos.lng], Math.max(map.getZoom(), 13)); });
+    return b;
+  }});
+  var c=new MC(); map.addControl(c); return c;
+}
+function paintPlaceDot(map, layer, pinLL, addCtl){
+  if(!layer) return;
+  var first=!layer.getLayers().length;
+  layer.clearLayers();
+  if(!userPos) return;
+  addDotMarkers(layer);
+  if(first){ fitDotIfClose(map, pinLL); if(addCtl) addCtl(); }
+}
+function refreshPlaceDots(){
+  if(detailMap && detailDotLayer) paintPlaceDot(detailMap, detailDotLayer, detailPin, function(){ if(!detailMeCtl) detailMeCtl=addMeControl(detailMap); });
+  if(fsMap && fsDotLayer && fsPin) paintPlaceDot(fsMap, fsDotLayer, fsPin, function(){ if(!fsMeCtl) fsMeCtl=addMeControl(fsMap); });
 }
 function syncOverviewMap(list){
   /* Empty result set: no map at all (Dave, Dec 12, 2026) — the empty-state
@@ -1669,16 +1722,17 @@ function syncOverviewMap(list){
   var s2=sig.join(',');
   if(ovMap && s2!==ovSig){ ovSig=s2; paintOverviewMap(); }
 }
-/* Map dark mode (Dave, Dec 13, 2026): a moon/sun toggle on every map swaps
-   the light OSM basemap for CARTO dark-matter tiles. The choice persists
-   on-device (gcloc.mapdark.v1); default light. A swap replaces only the
-   tile layer \u2014 pins, hit circles, the Near-me dot and the view stay put. */
+/* Map dark mode (Dave, Dec 13, 2026; keyless filter per Dave, Dec 17, 2026):
+   a moon/sun toggle on every map darkens the regular OpenStreetMap tiles
+   with a CSS filter on the tile pane only \u2014 pins, hit circles, labels and
+   controls sit in sibling panes and stay crisp. No CARTO tiles, no key, no
+   watermark. The choice persists on-device (gcloc.mapdark.v1); default light. */
 var mapDark=false; try{ mapDark=localStorage.getItem('gcloc.mapdark.v1')==='1'; }catch(e){}
 function baseTiles(){
-  if(mapDark) return L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {maxZoom:20, subdomains:'abcd', attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'});
   return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
 }
-function addBaseTiles(map){ map._baseLayer=baseTiles().addTo(map); }
+function applyMapDark(map){ if(!map) return; var el=map.getContainer(); if(el){ if(mapDark) el.classList.add('mapdark'); else el.classList.remove('mapdark'); } }
+function addBaseTiles(map){ map._baseLayer=baseTiles().addTo(map); applyMapDark(map); }
 function syncDarkBtns(){
   var bs=document.querySelectorAll('.map-dark-btn');
   for(var i=0;i<bs.length;i++){ bs[i].textContent = mapDark ? '\u2600' : '\u263e'; bs[i].title = mapDark ? 'Switch map to light' : 'Switch map to dark'; bs[i].setAttribute('aria-label', bs[i].title); }
@@ -1686,11 +1740,11 @@ function syncDarkBtns(){
 function setMapDark(on){
   mapDark=on;
   try{ localStorage.setItem('gcloc.mapdark.v1', on?'1':'0'); }catch(e){}
-  [ovMap, detailMap, fsMap].forEach(function(m){ if(!m) return; if(m._baseLayer){ try{ m.removeLayer(m._baseLayer); }catch(e){} } m._baseLayer=baseTiles().addTo(m); });
+  [ovMap, detailMap, fsMap].forEach(function(m){ applyMapDark(m); });
   syncDarkBtns();
 }
-function addDarkControl(map){
-  var DC=L.Control.extend({ options:{position:'topright'}, onAdd:function(){
+function addDarkControl(map, pos){
+  var DC=L.Control.extend({ options:{position: pos || 'topright'}, onAdd:function(){
     var b=document.createElement('button'); b.type='button'; b.className='map-dark-btn';
     b.textContent = mapDark ? '\u2600' : '\u263e'; b.title = mapDark ? 'Switch map to light' : 'Switch map to dark'; b.setAttribute('aria-label', b.title);
     L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
@@ -1756,6 +1810,7 @@ function loadLeaflet(){
 }
 function teardownDetailMap(){
   if(detailMap){ try{ detailMap.remove(); }catch(e){} detailMap=null; }
+  detailDotLayer=null; detailPin=null; detailMeCtl=null;
 }
 function renderDetailMap(r){
   var el=$('detail-map'); if(!el) return;
@@ -1769,6 +1824,10 @@ function renderDetailMap(r){
     detailMap.zoomControl.setPosition('bottomleft'); /* same map component as the list page's bottom map (Dave, Dec 6, 2026): 44px card/ink zoom bottom-left, expand top-right */
     addBaseTiles(detailMap);
     L.marker([r.latitude, r.longitude]).addTo(detailMap).bindPopup(esc(r.name));
+    detailPin=[r.latitude, r.longitude]; detailMeCtl=null;
+    detailDotLayer=L.layerGroup().addTo(detailMap);
+    if(userPos){ addDotMarkers(detailDotLayer); fitDotIfClose(detailMap, detailPin); detailMeCtl=addMeControl(detailMap); }
+    else maybeFetchFixForDot();
     var ExpandControl=L.Control.extend({ options:{position:'topright'}, onAdd:function(){
       var b=document.createElement('button'); b.type='button'; b.className='map-expand-btn';
       b.textContent='\u26f6'; b.title='Open full-screen map'; b.setAttribute('aria-label','Open full-screen map');
@@ -1796,8 +1855,12 @@ function openMapViewer(r){
   var fsZm = detailMap ? detailMap.getZoom() : 15;
   fsMap=L.map(el, {scrollWheelZoom:true}).setView(fsCtr, fsZm); /* open on exactly what the embedded map shows, like the overview viewer */
   fsMap.zoomControl.setPosition('bottomleft');
-  addBaseTiles(fsMap); addDarkControl(fsMap);
+  addBaseTiles(fsMap); addDarkControl(fsMap, 'bottomright');
   L.marker([r.latitude, r.longitude]).addTo(fsMap).bindPopup(esc(r.name));
+  fsPin=[r.latitude, r.longitude]; fsMeCtl=null;
+  fsDotLayer=L.layerGroup().addTo(fsMap);
+  if(userPos){ addDotMarkers(fsDotLayer); fitDotIfClose(fsMap, fsPin); fsMeCtl=addMeControl(fsMap); }
+  else maybeFetchFixForDot();
   setTimeout(function(){ if(fsMap) fsMap.invalidateSize(); }, 80);
 }
 /* Full-screen overview map (Dave, Dec 6, 2026): the expand control on the
@@ -1812,7 +1875,7 @@ function openOverviewViewer(){
   if(fsMap){ try{ fsMap.remove(); }catch(e){} fsMap=null; }
   fsMap=L.map(el, {scrollWheelZoom:true}).setView(ovMap.getCenter(), ovMap.getZoom());
   fsMap.zoomControl.setPosition('bottomleft');
-  addBaseTiles(fsMap); addDarkControl(fsMap);
+  addBaseTiles(fsMap); addDarkControl(fsMap, 'bottomright');
   var pts=[], pins=[];
   (ovPending||[]).forEach(function(r){
     if(r.latitude==null || r.longitude==null) return;
@@ -1820,6 +1883,7 @@ function openOverviewViewer(){
     var html='<b>'+esc(r.name)+'</b>'+(r.city ? '<br>'+esc(r.city) : '')+'<br><a href="#/place/'+encodeURIComponent(r.slug)+'">View details &rarr;</a>';
     addPin(fsMap, fsMap, pins, ll, html, '#9c3d1e');
   });
+  fsPin=null; fsDotLayer=null; fsMeCtl=null;
   addDotMarkers(fsMap);
   if(pts.length===1) fsMap.setView(pts[0], 13, {animate:false});
   else if(pts.length>1) fsMap.fitBounds(L.latLngBounds(pts), {padding:[26,26], maxZoom:14, animate:false});
@@ -1835,6 +1899,7 @@ function closeMapViewer(){
   var ov=$('map-viewer'); if(!ov || ov.hidden) return;
   ov.hidden=true; document.body.style.overflow='';
   if(fsMap){ try{ fsMap.remove(); }catch(e){} fsMap=null; }
+  fsDotLayer=null; fsPin=null; fsMeCtl=null;
 }
 function showDetail(slug){
   var r=bySlug[slug];
@@ -2141,6 +2206,7 @@ window.addEventListener('hashchange', function(){
 });
 
 function ingestLocations(all){
+  hideBootload();
   /* Territory scope (Dave's scoping ruling, Nov 25, 2026): one shared
      database, separate front ends, each showing only its own territory.
      The southern counties (Santa Clara, Santa Cruz, San Mateo) surface
@@ -2181,8 +2247,11 @@ function ingestLocations(all){
   if(state.drive) startDriveWatch();
   maybeFetchFixForDot();
 }
+function hideBootload(){ var b=document.getElementById('bootload'); if(b) b.hidden=true; }
 function bootLoadError(){
-  grid.innerHTML='<p class="empty">Couldn’t reach the locations database just now — please reload to try again.</p>';
+  var bl=document.getElementById('bootload');
+  if(bl){ bl.innerHTML='<div class="bootload-card"><p class="loadmsg">Couldn’t reach the places database just now.</p><p class="loadsub">Check your connection and try again.</p><p class="empty-btns"><button class="empty-btn" onclick="location.reload()">Tap to retry</button></p></div>'; bl.hidden=false; }
+  grid.innerHTML='<div class="empty"><p>Couldn’t reach the locations database just now.</p><p class="empty-btns"><button class="empty-btn" onclick="location.reload()">Tap to retry</button></p></div>';
   countEl.textContent='';
 }
 /* Feed cache — stale-while-revalidate (Dave, Dec 12, 2026): the locations
@@ -2231,6 +2300,16 @@ if(cacheBooted){
   loadLocations().then(function(all){ writeFeedCache(all); ingestLocations(all); }).catch(bootLoadError);
 }
 
+/* Loading-state stall watchdog (Dave, Dec 17, 2026): the first render
+   overwrites #grid, which removes #loading — so if #loading is still
+   there after 20s the feed is stalled, and the loader says so honestly
+   instead of spinning forever. */
+setTimeout(function(){
+  var el=document.getElementById('loading');
+  var bl2=document.getElementById('bootload');
+  if(el || (bl2 && !bl2.hidden)){ document.querySelectorAll('.loadsub').forEach(function(s){ s.textContent='Taking longer than usual — check your connection, or pull down to refresh.'; }); }
+}, 20000);
+
 /* Cmd-F (macOS) / Ctrl-F (Windows) focuses the text filter instead of
    the browser's native find — fleet standing rule (Dave, 2026-12-16). */
 document.addEventListener('keydown', function(e){
@@ -2251,7 +2330,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612180021';
+var BUILD = '202612241803';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
