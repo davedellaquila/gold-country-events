@@ -851,8 +851,10 @@ function requestNear(scroll){
 var driveWatchId=null, driveAnchor=null, driveLastRefresh=0;
 /* Doppler trend (Dave, Dec 24, 2026): in Drive mode the distance readout
    is colored by closing/opening rate \u2014 blue approaching (blueshift),
-   red receding (redshift) \u2014 with a \u25B2/\u25BC mark beside it
-   (\u25BC distance falling, \u25B2 rising) so the cue survives glare and
+   red receding (redshift) \u2014 with a \u25B2/\u25BC mark beside it,
+   read spatially the way a driver reads it (Dave, Dec 24, 2026):
+   \u25B2 = coming up on it (approaching), \u25BC = dropping away
+   behind (receding) \u2014 so the cue survives glare and
    color blindness. Rate = mean of the last 3 refresh-to-refresh distance
    deltas, in mph of closing speed; a \u00B11.5 mph dead-band reads neutral
    so the color never strobes on a straight road or at a stoplight. Bands:
@@ -881,7 +883,7 @@ function trendOf(r){
   var colors=blue?['#6d9fd8','#3f7fd0','#1f66c2','#0f4c9c']:['#e08a7d','#d95f4b','#c93a26','#a8230f'];
   var tints=blue?['rgba(63,127,208,.10)','rgba(63,127,208,.16)','rgba(31,102,194,.22)','rgba(15,76,156,.28)']:['rgba(217,95,75,.10)','rgba(217,95,75,.16)','rgba(201,58,38,.22)','rgba(168,35,15,.28)'];
   var rowTints=blue?['rgba(63,127,208,.16)','rgba(63,127,208,.24)','rgba(31,102,194,.32)','rgba(15,76,156,.40)']:['rgba(217,95,75,.16)','rgba(217,95,75,.24)','rgba(201,58,38,.32)','rgba(168,35,15,.40)'];
-  return { color:colors[band], tint:tints[band], rowTint:rowTints[band], arrow:blue?'\u25BC':'\u25B2' };
+  return { color:colors[band], tint:tints[band], rowTint:rowTints[band], arrow:blue?'\u25B2':'\u25BC' };
 }
 var DRIVE_TYPE_LABELS={food:'Restaurant',winery:'Winery',sight:'Sight',road:'Road',marker:'Historical marker'};
 function driveRowHTML(r){
@@ -2409,7 +2411,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612242118';
+var BUILD = '202612242125';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
