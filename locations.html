@@ -511,7 +511,10 @@ var TAGS = {
 /* classifier pills (Dave, Nov 24, 2026): signal-based, not slug lists.
    Chinese: a cuisine signal in the name, or a cuisine phrase in the description
    ("Chinese restaurant", "Hunan cuisine", ...) — historic markers and passing
-   mentions in plaque text never match. Italian and Steakhouse are SEPARATE
+   mentions in plaque text never match. Roads never match either (Dec 24, 2026:
+   "China Grade" put Highway 236 under the Chinese pill), and the description-
+   phrase path is food-category only (a resort grill's weekend prime rib was
+   landing under Steakhouse the same way). Italian and Steakhouse are SEPARATE
    pills (Dave's correction, Nov 24): Italian = Italian-cuisine signals in the
    name or a cuisine phrase in the description; Steakhouse = steakhouse /
    steak house / chophouse / prime rib, with a guard so a "Steakhouse burger"
@@ -522,23 +525,27 @@ var CH_FOOD_RE = /(chinese|hunan|szechuan|sichuan|cantonese|mandarin|dim sum)[^.
 var IT_NAME_RE = /italian|italiano|ristorante|trattoria|osteria|tuscany|tuscan|neapolitan|sicilian|napoli/i;
 var IT_FOOD_RE = /(italian|neapolitan|sicilian|tuscan)[^.!?]{0,30}(restaurant|cuisine|kitchen|food|dishes|menu|pizzeria|eatery|dining|market)|(restaurant|cuisine|kitchen|food|dishes|menu|pizzeria|eatery|dining|market)[^.!?]{0,30}(italian|neapolitan|sicilian|tuscan)/i;
 function isChinese(r){
-  if(r._cat==='marker') return false;
+  if(r._cat==='marker' || r._cat==='road') return false;
   if(CH_RE.test(r.name||'')) return true;
-  return CH_FOOD_RE.test(r.short_description||'');
+  return r._cat==='food' && CH_FOOD_RE.test(r.short_description||'');
 }
 function isItalian(r){
-  if(r._cat==='marker') return false;
+  if(r._cat==='marker' || r._cat==='road') return false;
   if(IT_NAME_RE.test(r.name||'')) return true;
-  return IT_FOOD_RE.test(r.short_description||'');
+  return r._cat==='food' && IT_FOOD_RE.test(r.short_description||'');
 }
 /* Verified steakhouses whose own material never uses the signal words
    (snooty-frog: "Home of the Sizzling Filet" — steakhouse sweep, Nov 24, 2026). */
 var STEAK_SLUGS = { 'snooty-frog': 1, 'louie-olivers': 1, 'the-duke-restaurant-and-saloon': 1 };
 function isSteakhouse(r){
-  if(r._cat==='marker') return false;
+  if(r._cat==='marker' || r._cat==='road') return false;
   if(STEAK_SLUGS[r.slug]) return true;
   if(/teppanyaki/i.test(r.name||'')) return true;
-  var t=(r.name||'')+' '+(r.short_description||'');
+  var n=(r.name||'');
+  if(/prime rib|chophouse|steak house/i.test(n)) return true;
+  if(/steakhouse/i.test(n) && !/steakhouse[^.!?]{0,60}burgers?\b/i.test(n)) return true;
+  if(r._cat!=='food') return false;
+  var t=n+' '+(r.short_description||'');
   if(/prime rib|chophouse|steak house/i.test(t)) return true;
   if(/steakhouse/i.test(t) && !/steakhouse[^.!?]{0,60}burgers?\b/i.test(t)) return true;
   return false;
@@ -689,11 +696,11 @@ var AS_STRONG_RE = /japanese|sushi|ramen|izakaya|teriyaki|hibachi|teppanyaki|tha
 var AS_WEAK_RE = /indian|desi|lao/i;
 var AS_FOOD_RE = /(japanese|thai|vietnamese|korean|indian|nepalese|nepali|laotian|filipino|sushi|ramen|\bpho\b|mongolian|himalayan)[^.!?]{0,30}(restaurant|cuisine|kitchen|food|dishes|menu|eatery|grill|bar|cafe|café|house|bistro|pizzeria)|(restaurant|cuisine|kitchen|food|dishes|menu|eatery|grill|bar|cafe|café|house|bistro|pizzeria)[^.!?]{0,30}(japanese|thai|vietnamese|korean|indian|nepalese|nepali|laotian|filipino|sushi|ramen|\bpho\b|mongolian|himalayan)/i;
 function isAsian(r){
-  if(r._cat==='marker') return false;
+  if(r._cat==='marker' || r._cat==='road') return false;
   if(isChinese(r)) return true;
   if(AS_STRONG_RE.test(r.name||'')) return true;
   if(r._cat==='food' && AS_WEAK_RE.test(r.name||'')) return true;
-  return AS_FOOD_RE.test(r.short_description||'');
+  return r._cat==='food' && AS_FOOD_RE.test(r.short_description||'');
 }
 /* Lodging (Dave, Dec 15, 2026): an operating place where you can sleep
    — verified open and taking guests. A verified slug set, not a signal:
@@ -2330,7 +2337,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612241803';
+var BUILD = '202612241819';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
