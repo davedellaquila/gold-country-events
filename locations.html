@@ -832,9 +832,11 @@ function requestNear(scroll){
 /* ---------- Drive mode (Dave, Dec 15, 2026) ----------
    Built on Near me: while Drive mode is on and the page is in the
    foreground, a geolocation watch keeps the near filter centred on the
-   driver — when he has moved ~0.5 mi since the last refresh (and at
-   least 20 s have passed), distances recompute and the list re-sorts by
-   distance. The radius picks in the near bar stay the range control.
+   driver — distances recompute and the list re-sorts about every
+   10 s while he is rolling: a refresh lands when at least 10 s have
+   passed since the last one and he has moved ~0.02 mi (GPS jitter at a
+   standstill stays under that, so a stopped car does not churn the
+   list). Dave set the 10 s cadence Dec 24, 2026; it was 0.5 mi + 20 s. The radius picks in the near bar stay the range control.
    Drive mode and the radius are remembered on-device like the other
    filters. iOS pauses watch callbacks in the background; the drive note
    under the near bar says so on the page. */
@@ -844,8 +846,8 @@ function driveRefresh(pos, force){
   noteFix(nearPos.lat, nearPos.lng);
   var now=Date.now();
   if(!force && driveAnchor){
-    if(distMi(driveAnchor.lat, driveAnchor.lng, nearPos.lat, nearPos.lng) < 0.5) return;
-    if(now - driveLastRefresh < 20000) return;
+    if(distMi(driveAnchor.lat, driveAnchor.lng, nearPos.lat, nearPos.lng) < 0.02) return;
+    if(now - driveLastRefresh < 10000) return;
   }
   driveAnchor={ lat: nearPos.lat, lng: nearPos.lng };
   driveLastRefresh=now;
@@ -2337,7 +2339,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612241819';
+var BUILD = '202612242059';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
