@@ -180,6 +180,9 @@
   #when button.zero[aria-pressed="true"]{opacity:1}
   .state .escapes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
   .state .escapes .btn{margin:0}
+  .activechips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 2px 0}
+  .activechip{display:inline-flex;align-items:center;gap:7px;background:var(--chip-on);color:var(--chip-on-ink);border-radius:999px;padding:4px 6px 4px 12px;font-size:13.5px;font-weight:600}
+  .activechip button{border:none;background:rgba(255,255,255,.22);color:inherit;border-radius:999px;width:22px;height:22px;line-height:1;font-size:13px;cursor:pointer;padding:0}
   .clearall{border:none;background:none;color:var(--rust);font-weight:700;font-size:14px;
     cursor:pointer;padding:8px 10px;min-height:40px;text-decoration:underline;text-underline-offset:3px}
 
@@ -392,6 +395,8 @@ html{overscroll-behavior-y:none}
     <div class="seg savedseg" role="group" aria-label="Saved and free filters"><button type="button" id="saved-pill" aria-pressed="false">★ Saved</button><button type="button" id="free-pill" aria-pressed="false">Free</button></div>
     <div class="mappref" role="group" aria-label="Preferred map app"><span class="mappref-label">Maps:</span><button type="button" data-mappref="google" aria-pressed="true">Google Maps</button><button type="button" data-mappref="apple" aria-pressed="false">Apple Maps</button><button type="button" data-mappref="osm" aria-pressed="false">OpenStreetMap</button></div>
   </div>
+
+  <div class="activechips" id="activechips" hidden></div>
 
   <div class="countline">
     <span class="big" id="count-big">Loading the events database…</span>
@@ -756,6 +761,18 @@ html{overscroll-behavior-y:none}
     if(sp){ var sn = savedCount(); sp.innerHTML = '★ Saved' + (sn ? '<span class="n">' + sn + '</span>' : ''); sp.setAttribute('aria-pressed', state.savedOnly ? 'true' : 'false'); }
     var fp = $('free-pill');
     if(fp){ var fn = rows.filter(isFree).length; fp.innerHTML = 'Free' + (fn ? '<span class="n">' + fn + '</span>' : ''); fp.setAttribute('aria-pressed', state.freeOnly ? 'true' : 'false'); }
+    /* An active host selection gets a named, clearable chip (Dave, Dec 25,
+       2026): the host control is a dropdown, so its selection was the one
+       active filter a reader could not see — the no-invisible-filters rule. */
+    var ac = $('activechips');
+    if(ac){
+      if(state.host){
+        ac.hidden = false;
+        ac.innerHTML = '<span class="activechip">Host: ' + esc(state.host) + '<button type="button" id="hostchip-x" aria-label="Clear the host filter">&#10005;</button></span>';
+        var hx = $('hostchip-x');
+        if(hx) hx.addEventListener('click', function(){ state.host = ''; var hs = $('host'); if(hs) hs.value = ''; state.shown = PAGE; render(); });
+      } else { ac.hidden = true; ac.innerHTML = ''; }
+    }
     var out = filtered();
     currentList = out;
     var upcomingTotal = rows.filter(isUpcoming).length;
@@ -1163,7 +1180,7 @@ html{overscroll-behavior-y:none}
     if(st[3]) st[3].textContent = hosts.length;
   }
   function clearAll(){
-    state.q=''; state.town=''; state.host=''; state.when='upcoming'; state.shown=PAGE; state.savedOnly=false;
+    state.q=''; state.town=''; state.host=''; state.when='upcoming'; state.shown=PAGE; state.savedOnly=false; state.freeOnly=false;
     $('q').value=''; $('host').value='';
     $('searchbox').classList.remove('has-q');
     Array.prototype.forEach.call(document.querySelectorAll('#when button'), function(b){
@@ -1402,7 +1419,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612251721';
+var BUILD = '202612251729';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
