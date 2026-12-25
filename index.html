@@ -212,7 +212,7 @@
   .card-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
   .card h3{font-family:"Newsreader",Georgia,serif;font-size:21px;font-weight:600;line-height:1.18;margin:0}
   .meta{display:flex;align-items:flex-start;gap:8px;color:var(--ink2);font-size:14px}
-  .meta.cost-free{display:inline-flex;align-self:flex-start;width:fit-content;background:#22713f;color:#fff;border-radius:999px;padding:2px 10px 2px 8px;font-weight:700;align-items:center;font-size:13px}
+  .meta.cost-free{display:inline-flex;align-self:flex-start;width:fit-content;background:#5c7355;color:#fff;border-radius:999px;padding:2px 10px 2px 8px;font-weight:700;align-items:center;font-size:13px}
   .meta.cost-free svg{color:#fff;margin-top:0}
   .meta svg{width:15px;height:15px;flex:none;margin-top:3px;color:var(--accent)}
   .desc{color:var(--muted);font-size:14px;margin:2px 0 0;
@@ -1439,7 +1439,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612251733';
+var BUILD = '202612251736';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
