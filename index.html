@@ -140,6 +140,15 @@
   .fsum-item[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink);font-weight:700}
   .fsum-item .n{font-size:12.5px;font-weight:600;opacity:.7}
   .fsum-item.zero{opacity:.55}
+  /* Phone pass for the floating bar (Dave, Dec 25, 2026, fleet rollout):
+     smaller pills, carets dropped, tighter gaps — nothing clips. */
+  @media (max-width:560px){
+    .filtersum{gap:6px;padding-left:8px;padding-right:6px}
+    .fsum-pill{font-size:12.5px;padding:2px 8px}
+    .fsum-pill .car{display:none}
+    .fsum-extras{font-size:12.5px;padding:2px 8px}
+    .filtersum-cta{padding:4px 9px;font-size:13px}
+  }
   .filtersum.fs-fit1 .filtersum-text{font-size:12.5px}
   .filtersum.fs-fit2 .filtersum-text{font-size:11px}
   @media (prefers-reduced-motion: reduce){ .filtersum{transition:none} }
@@ -1525,7 +1534,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612251857';
+var BUILD = '202612251918';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
