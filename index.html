@@ -1051,7 +1051,9 @@ html{overscroll-behavior-y:none}
     q.focus({preventScroll: true});
     var sb = $('searchbox');
     var y = (sb || q).getBoundingClientRect().top + (window.scrollY || 0);
-    window.scrollTo({top: Math.max(0, y), behavior: 'smooth'});
+    /* Land 12px shy of flush (Dave, Dec 25, 2026): at the very top the
+       search box's focus ring clips against the viewport edge. */
+    window.scrollTo({top: Math.max(0, y - 12), behavior: 'smooth'});
   });
 
   /* ---------- Detail sheet ---------- */
@@ -1522,7 +1524,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612251759';
+var BUILD = '202612251821';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
