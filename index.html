@@ -126,6 +126,19 @@
   .filtersum-cta{flex:none;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--rust);
     border:1px solid var(--line2);border-radius:999px;padding:5px 12px;background:var(--bg)}
   .filtersum-n{background:var(--rust);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;line-height:18px}
+  /* Minimized-bar pill menus (Dave's experiment, Dec 25, 2026): each summary
+     segment is a pill; tapping it opens a menu of that filter's values right
+     on the bar. Tapping anywhere else on the bar keeps the scroll-back. */
+  .fsum-pill{border:1px solid var(--line2);background:var(--bg);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .fsum-pill.on{border-color:var(--rust);color:var(--rust)}
+  .fsum-pill .car{font-size:10px;opacity:.65;margin-left:2px}
+  .fsum-sep{opacity:.55;margin:0 2px}
+  .fsum-menu{position:absolute;top:calc(100% + 8px);left:6px;right:6px;background:var(--surface);border:1px solid var(--line2);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:6px;max-height:46vh;overflow:auto;z-index:61;cursor:default;text-align:left}
+  .fsum-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:none;background:none;color:var(--ink);font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
+  .fsum-item:hover{background:var(--bg)}
+  .fsum-item[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink);font-weight:700}
+  .fsum-item .n{font-size:12.5px;font-weight:600;opacity:.7}
+  .fsum-item.zero{opacity:.55}
   .filtersum.fs-fit1 .filtersum-text{font-size:12.5px}
   .filtersum.fs-fit2 .filtersum-text{font-size:11px}
   @media (prefers-reduced-motion: reduce){ .filtersum{transition:none} }
@@ -363,10 +376,11 @@ html{overscroll-behavior-y:none}
 
 <div class="wrap">
   <div class="toolbar" id="toolbar">
-    <button type="button" class="filtersum" id="filtersum" aria-expanded="true" aria-label="Back to the filters">
+    <div class="filtersum" id="filtersum" aria-label="Back to the filters">
       <span class="filtersum-text" id="filtersum-text">Upcoming</span>
       <span class="filtersum-cta">Filters <span class="filtersum-n" id="filtersum-n" hidden>0</span> <span aria-hidden="true">&#9652;</span></span>
-    </button>
+      <div class="fsum-menu" id="fsum-menu" hidden></div>
+    </div>
     <div class="toolbar-row">
       <div class="search" id="searchbox">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
@@ -927,13 +941,21 @@ html{overscroll-behavior-y:none}
        string is wide for a phone, the panel steps its font down rather
        than wrapping or dropping a section. Refreshed from render(), so
        every selection path keeps it live. */
-    var parts = [WHEN_LABELS[state.when] || 'Upcoming'];
-    parts.push(state.town ? state.town : 'All Towns');
-    parts.push(state.host ? state.host : 'All Hosts');
-    if(state.q) parts.push('\u201C' + state.q + '\u201D');
-    if(state.savedOnly) parts.push('\u2605 Saved');
-    if(state.freeOnly) parts.push('Free');
-    t.textContent = parts.join(' \u00B7 ');
+    function pill(seg, label, on){
+      return '<button type="button" class="fsum-pill' + (on ? ' on' : '') + '" data-seg="' + seg + '">' + esc(label) + '<span class="car" aria-hidden="true">&#9662;</span></button>';
+    }
+    var html = pill('when', WHEN_LABELS[state.when] || 'Upcoming', state.when !== 'upcoming')
+      + '<span class="fsum-sep">\u00B7</span>' + pill('town', state.town ? state.town : 'All Towns', !!state.town)
+      + '<span class="fsum-sep">\u00B7</span>' + pill('host', state.host ? state.host : 'All Hosts', !!state.host);
+    var extras = [];
+    if(state.q) extras.push('\u201C' + state.q + '\u201D');
+    if(state.savedOnly) extras.push('\u2605 Saved');
+    if(state.freeOnly) extras.push('Free');
+    if(extras.length) html += '<span class="fsum-sep">\u00B7</span><span>' + esc(extras.join(' \u00B7 ')) + '</span>';
+    t.innerHTML = html;
+    Array.prototype.forEach.call(t.querySelectorAll('.fsum-pill'), function(p){
+      p.addEventListener('click', function(e){ e.stopPropagation(); toggleFsumMenu(p.getAttribute('data-seg')); });
+    });
     var n = activeFilterCount();
     if(badge){ badge.hidden = n === 0; badge.textContent = n; }
     var bar = $('filtersum');
@@ -953,12 +975,72 @@ html{overscroll-behavior-y:none}
       if(!tb || !bar) return;
       var bottom = tb.getBoundingClientRect().bottom;
       if(bottom <= 72) bar.classList.add('show');
-      else if(bottom > 140) bar.classList.remove('show');
+      else if(bottom > 140){ bar.classList.remove('show'); closeFsumMenu(); }
     });
   }
   window.addEventListener('scroll', onMinibarScroll, {passive: true});
   window.addEventListener('touchmove', onMinibarScroll, {passive: true});
-  $('filtersum').addEventListener('click', function(){
+  /* ---------- Minimized-bar pill menus (Dave's experiment, Dec 25, 2026) ----------
+     A pill tap opens that filter's menu on the bar itself: values with
+     faceted counts ("this many, given everything else selected"). Picking a
+     value changes the filter in place — no scrolling. Picking the selected
+     value again reselects the group's default (All towns / All hosts /
+     Upcoming), per the fleet pill rule. Tap outside or Esc closes. */
+  var fsumSeg = null;
+  function closeFsumMenu(){ var m = $('fsum-menu'); if(m) m.hidden = true; fsumSeg = null; }
+  function fsumItems(seg){
+    var items = [];
+    if(seg === 'when'){
+      var counts = { upcoming:0, next7:0, next30:0, all:0, past:0 };
+      facetRows(null, true).forEach(function(ev){
+        counts.all++;
+        if(isUpcoming(ev)){ counts.upcoming++; var d = dayDiff(ev.start, todayLA); if(d <= 7) counts.next7++; if(d <= 30) counts.next30++; }
+        else counts.past++;
+      });
+      ['upcoming','next7','next30','all','past'].forEach(function(w){ items.push({ v: w, label: WHEN_LABELS[w] || w, n: counts[w] || 0, cur: state.when === w }); });
+    } else if(seg === 'town'){
+      var tc = {}; facetRows('town').forEach(function(ev){ if(ev.town) tc[ev.town] = (tc[ev.town] || 0) + 1; });
+      items.push({ v: '', label: 'All Towns', n: facetRows('town').length, cur: state.town === '' });
+      towns.forEach(function(tn){ items.push({ v: tn, label: tn, n: tc[tn] || 0, cur: state.town === tn }); });
+    } else if(seg === 'host'){
+      var hc = {}; facetRows('host').forEach(function(ev){ if(ev.host) hc[ev.host] = (hc[ev.host] || 0) + 1; });
+      items.push({ v: '', label: 'All Hosts', n: facetRows('host').length, cur: state.host === '' });
+      hosts.forEach(function(h){ items.push({ v: h, label: h, n: hc[h] || 0, cur: state.host === h }); });
+    }
+    return items;
+  }
+  function toggleFsumMenu(seg){
+    var m = $('fsum-menu');
+    if(!m) return;
+    if(fsumSeg === seg && !m.hidden){ closeFsumMenu(); return; }
+    fsumSeg = seg;
+    m.innerHTML = fsumItems(seg).map(function(it){
+      return '<button type="button" class="fsum-item' + (it.n ? '' : ' zero') + '" data-v="' + esc(it.v) + '" aria-pressed="' + (it.cur ? 'true' : 'false') + '"><span>' + esc(it.label) + '</span><span class="n">' + it.n + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call(m.querySelectorAll('.fsum-item'), function(b){
+      b.addEventListener('click', function(e){
+        e.stopPropagation();
+        var v = b.getAttribute('data-v');
+        if(seg === 'when'){
+          state.when = state.when === v ? 'upcoming' : v;
+          Array.prototype.forEach.call(document.querySelectorAll('#when button'), function(wb){ wb.setAttribute('aria-pressed', wb.getAttribute('data-when') === state.when ? 'true' : 'false'); });
+        } else if(seg === 'town'){ state.town = state.town === v ? '' : v; buildTowns(); }
+        else if(seg === 'host'){ state.host = state.host === v ? '' : v; var hs = $('host'); if(hs) hs.value = state.host; }
+        state.shown = PAGE;
+        closeFsumMenu();
+        render();
+      });
+    });
+    m.hidden = false;
+  }
+  document.addEventListener('click', function(e){
+    var bar = $('filtersum'), m = $('fsum-menu');
+    if(m && !m.hidden && bar && !bar.contains(e.target)) closeFsumMenu();
+  });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeFsumMenu(); });
+  $('filtersum').addEventListener('click', function(e){
+    var m = $('fsum-menu');
+    if(m && !m.hidden && m.contains(e.target)) return;
     /* Panel tap lands in the search box (Dave, Dec 13, 2026): focus
        first, inside the tap gesture so iOS raises the keyboard, then
        glide so the search box sits at the viewport top — the landing
@@ -1439,7 +1521,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612251739';
+var BUILD = '202612251753';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
