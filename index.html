@@ -209,6 +209,7 @@
   .card-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
   .card h3{font-family:"Newsreader",Georgia,serif;font-size:21px;font-weight:600;line-height:1.18;margin:0}
   .meta{display:flex;align-items:flex-start;gap:8px;color:var(--ink2);font-size:14px}
+  .meta.cost-free{background:#22713f;color:#fff;border-radius:999px;padding:2px 10px 2px 7px;font-weight:700;align-items:center}
   .meta svg{width:15px;height:15px;flex:none;margin-top:3px;color:var(--accent)}
   .desc{color:var(--muted);font-size:14px;margin:2px 0 0;
     display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -388,7 +389,7 @@ html{overscroll-behavior-y:none}
       <button type="button" data-when="all" aria-pressed="false">All dates</button>
       <button type="button" data-when="past" aria-pressed="false">Past events</button>
     </div>
-    <div class="seg savedseg" role="group" aria-label="Saved events"><button type="button" id="saved-pill" aria-pressed="false">★ Saved</button></div>
+    <div class="seg savedseg" role="group" aria-label="Saved and free filters"><button type="button" id="saved-pill" aria-pressed="false">★ Saved</button><button type="button" id="free-pill" aria-pressed="false">Free</button></div>
     <div class="mappref" role="group" aria-label="Preferred map app"><span class="mappref-label">Maps:</span><button type="button" data-mappref="google" aria-pressed="true">Google Maps</button><button type="button" data-mappref="apple" aria-pressed="false">Apple Maps</button><button type="button" data-mappref="osm" aria-pressed="false">OpenStreetMap</button></div>
   </div>
 
@@ -468,7 +469,7 @@ html{overscroll-behavior-y:none}
   var GOLD_TOWNS = {"Agua Fria":1, "Alleghany":1, "Alta Sierra":1, "Altaville":1, "Amador City":1, "Angels Camp":1, "Arnold":1, "Auburn":1, "Avery":1, "Bagby":1, "Bass Lake":1, "Bassetts":1, "Bear Valley":1, "Big Oak Flat":1, "Birchville":1, "Bootjack":1, "Brockway - Lake Tahoe":1, "Buck Meadows":1, "Burson":1, "Calaveritas":1, "Caldor":1, "Calpine":1, "Cameron Park":1, "Camino":1, "Campo Seco":1, "Camptonville":1, "Cathey's Valley":1, "Cave City":1, "Chicago Park":1, "Chinese Camp":1, "Cholame":1, "Christmas Valley":1, "Cisco Grove":1, "Clements":1, "Cobb":1, "Colfax":1, "Coloma":1, "Columbia":1, "Copperopolis":1, "Coulterville":1, "Creston":1, "Dardanelle":1, "Diamond Springs":1, "Dobbins":1, "Dorrington":1, "Douglas Flat":1, "Downieville":1, "Drytown":1, "Dutch Flat":1, "Echo Lake":1, "El Dorado":1, "El Dorado Hills":1, "El Portal":1, "Elliott Corner":1, "Emerald Bay":1, "Emigrant Gap":1, "Fair Play":1, "Farad":1, "Fiddletown":1, "Fish Camp":1, "Floriston":1, "Folsom":1, "Foresthill":1, "French Corral":1, "Fresh Pond":1, "Georgetown":1, "Geyserville":1, "Gold Hill":1, "Gold Run":1, "Goodyears Bar":1, "Granite Bay":1, "Graniteville":1, "Grass Valley":1, "Greenwood":1, "Groveland":1, "Higgins Corner":1, "Hope Valley":1, "Hornitos":1, "Ione":1, "Iowa Hill":1, "Jackson":1, "Jackson Gate":1, "Jamestown":1, "Jenny Lind":1, "Kennedy Meadows":1, "King City":1, "Kirkwood":1, "Kit Carson":1, "Kyburz":1, "Lake Isabella":1, "Lakeport":1, "Latrobe":1, "Leggett":1, "Lincoln":1, "Loomis":1, "Lotus":1, "Loyalton":1, "Lucia":1, "Mariposa":1, "Markleeville":1, "Martell":1, "Melones":1, "Mendocino":1, "Meyers":1, "Mi-Wuk Village":1, "Michigan Bluff":1, "Midpines":1, "Milton":1, "Moccasin":1, "Mokelumne Hill":1, "Mount Aukum":1, "Mount Bullion":1, "Mountain Ranch":1, "Murphys":1, "Napa":1, "Nevada City":1, "Newcastle":1, "Norden":1, "North Bloomfield":1, "North Columbia":1, "North San Juan":1, "Olympic Valley":1, "Omega":1, "Omo Ranch":1, "Ophir":1, "Orosi":1, "Paicines":1, "Paloma":1, "Paso Robles":1, "Penn Valley":1, "Penryn":1, "Pilot Hill":1, "Pine Grove":1, "Pine Mountain Club":1, "Pinecrest":1, "Pinehurst":1, "Pioneer":1, "Placerville":1, "Platina":1, "Pleasant Valley":1, "Plymouth":1, "Pollock Pines":1, "Pozo":1, "Rail Road Flat":1, "Rescue":1, "Rocklin":1, "Roseville":1, "Rough and Ready":1, "San Andreas":1, "Sattley":1, "Sheep Ranch":1, "Shenandoah Valley":1, "Sheridan":1, "Shingle Springs":1, "Sierra City":1, "Sierraville":1, "Silver Lake":1, "Singleton Springs":1, "Smartsville":1, "Soda Springs":1, "Somerset":1, "Sonora":1, "Soulsbyville":1, "South Lake Tahoe":1, "Springville":1, "Standard":1, "Stateline":1, "Stewarts Point":1, "Strawberry":1, "Sugar Bowl Ski Resort":1, "Sugarpine":1, "Sutter Creek":1, "Tahoe City":1, "Tahoma":1, "Tamarack":1, "Truckee":1, "Tuolumne":1, "Twain Harte":1, "Vallecito":1, "Valley Springs":1, "Verdi":1, "Volcano":1, "Volcanoville":1, "Walker":1, "Washington":1, "Wawona":1, "West Point":1, "White Pines":1, "Wilsonia":1, "Yankee Hill":1, "Yosemite National Park":1, "You Bet":1, "Zephyr Cove":1};
 
   var PAGE = 60;
-  var state = { q:'', town:'', host:'', when:'upcoming', view:'grid', shown: PAGE, savedOnly:false };
+  var state = { q:'', town:'', host:'', when:'upcoming', view:'grid', shown: PAGE, savedOnly:false, freeOnly:false };
   /* Filter state persists on-device across visits (Burgers guide pattern,
      Nov 24, 2026) — restored here, saved on every render(). */
   var EV_LS_KEY = 'gcev.filters.v1';
@@ -481,9 +482,10 @@ html{overscroll-behavior-y:none}
       if(['upcoming','next7','next30','all','past'].indexOf(savedEv.when) !== -1) state.when = savedEv.when;
       if(savedEv.view === 'list' || savedEv.view === 'grid') state.view = savedEv.view;
       if(savedEv.savedOnly) state.savedOnly = true;
+      if(savedEv.freeOnly) state.freeOnly = true;
     }
   }catch(e){}
-  function saveEvState(){ try{ localStorage.setItem(EV_LS_KEY, JSON.stringify({q:state.q, town:state.town, host:state.host, when:state.when, view:state.view, savedOnly:state.savedOnly})); }catch(e){} }
+  function saveEvState(){ try{ localStorage.setItem(EV_LS_KEY, JSON.stringify({q:state.q, town:state.town, host:state.host, when:state.when, view:state.view, savedOnly:state.savedOnly, freeOnly:state.freeOnly})); }catch(e){} }
   /* Saved events — the star (Dave's ruling, Nov 24, 2026): "plan to go."
      On-device only, keyed by slug; a past event keeps its star. */
   var SAVED_KEY = 'gcev.saved.v1';
@@ -624,10 +626,16 @@ html{overscroll-behavior-y:none}
   }
   /* Rows passing the current filters; `except` names one facet (town/host)
      whose own selection is ignored, so facet counts stay meaningful. */
+  /* Free means the record's cost states free admission with no price
+     attached (Dave, Dec 25, 2026): "Free" / "Free admission" qualify;
+     "Free for members / $15 non-members" does not — it charges. A blank
+     cost is unknown, never free: prices are stated by sources, not guessed. */
+  function isFree(ev){ var c = (ev.cost || '').trim(); return !!c && /^free\b/i.test(c) && !/\$\s*\d/.test(c); }
   function facetRows(except, skipWhen){
     var q = state.q.trim().toLowerCase();
     return rows.filter(function(ev){
       if(state.savedOnly && !(ev.slug && savedSet[ev.slug])) return false;
+      if(state.freeOnly && !isFree(ev)) return false;
       /* With the Saved pill on, the date range steps aside: the plan list
          shows every saved event, including ones already past (Dave, Nov 24). */
       if(!skipWhen && !state.savedOnly && !passesWhen(ev)) return false;
@@ -693,7 +701,7 @@ html{overscroll-behavior-y:none}
     else out.sort(function(a,b){ return (dispDay(a) - dispDay(b)) || dayOrder(a, b); });
     return out;
   }
-  function anyFilter(){ return !!(state.q || state.town || state.host || state.when!=='upcoming' || state.savedOnly); }
+  function anyFilter(){ return !!(state.q || state.town || state.host || state.when!=='upcoming' || state.savedOnly || state.freeOnly); }
 
   var ICON_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   var SHEET_SHARE_HTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-2px"><path d="M12 3v13"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg> Share';
@@ -717,7 +725,7 @@ html{overscroll-behavior-y:none}
       + '<span class="card-body"><h3>'+esc(ev.name)+'</h3>'
       + '<span class="meta">'+ICON_CLK+'<span>'+esc(cardDate(ev))+' · '+esc(timeRange(ev))+'</span></span>'
       + (ev.location ? '<span class="meta">'+ICON_PIN+'<span>'+esc(ev.location)+'</span></span>' : '')
-      + (ev.cost ? '<span class="meta">'+ICON_TAG+'<span>'+esc(ev.cost)+'</span></span>' : '')
+      + (ev.cost ? '<span class="meta'+(isFree(ev)?' cost-free':'')+'">'+ICON_TAG+'<span>'+esc(ev.cost)+'</span></span>' : '')
       + (ev.desc ? '<span class="desc">'+esc(ev.desc)+'</span>' : '')
       + '<span class="card-foot">'
       + (ev.host ? '<span class="hostchip" data-host="'+esc(ev.host)+'" title="See all events from this host">'+esc(ev.host)+'</span>' : '<span></span>')
@@ -746,6 +754,8 @@ html{overscroll-behavior-y:none}
     buildTowns(); buildHosts(); buildWhens();
     var sp = $('saved-pill');
     if(sp){ var sn = savedCount(); sp.innerHTML = '★ Saved' + (sn ? '<span class="n">' + sn + '</span>' : ''); sp.setAttribute('aria-pressed', state.savedOnly ? 'true' : 'false'); }
+    var fp = $('free-pill');
+    if(fp){ var fn = rows.filter(isFree).length; fp.innerHTML = 'Free' + (fn ? '<span class="n">' + fn + '</span>' : ''); fp.setAttribute('aria-pressed', state.freeOnly ? 'true' : 'false'); }
     var out = filtered();
     currentList = out;
     var upcomingTotal = rows.filter(isUpcoming).length;
@@ -867,6 +877,7 @@ html{overscroll-behavior-y:none}
     if(state.host) n++;
     if(state.when !== 'upcoming') n++;
     if(state.savedOnly) n++;
+    if(state.freeOnly) n++;
     return n;
   }
   function renderFilterSummary(){
@@ -884,6 +895,7 @@ html{overscroll-behavior-y:none}
     parts.push(state.host ? state.host : 'All Hosts');
     if(state.q) parts.push('\u201C' + state.q + '\u201D');
     if(state.savedOnly) parts.push('\u2605 Saved');
+    if(state.freeOnly) parts.push('Free');
     t.textContent = parts.join(' \u00B7 ');
     var n = activeFilterCount();
     if(badge){ badge.hidden = n === 0; badge.textContent = n; }
@@ -1272,6 +1284,10 @@ html{overscroll-behavior-y:none}
   if(savedPill) savedPill.addEventListener('click', function(){
     state.savedOnly = !state.savedOnly; state.shown = PAGE; render();
   });
+  var freePill = $('free-pill');
+  if(freePill) freePill.addEventListener('click', function(){
+    state.freeOnly = !state.freeOnly; state.shown = PAGE; render();
+  });
   window.addEventListener('resize', syncStickyTop);
 
 
@@ -1386,7 +1402,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612241803';
+var BUILD = '202612251721';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
