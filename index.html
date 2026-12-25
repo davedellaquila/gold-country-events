@@ -1366,7 +1366,7 @@ html{overscroll-behavior-y:none}
       var ready=ptr._ready; reset();
       if(!ready || !canPull()){ hide(); return; }
       busy=true;
-      label.textContent='Refreshing\\u2026';
+      label.textContent='Refreshing…';
       ptr.classList.add('show'); ptr.classList.add('busy'); ptr.style.transform='translate(-50%,0)';
       load(true).then(function(){ busy=false; hide(); label.textContent='Pull to refresh'; });
     }
@@ -1439,7 +1439,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612251736';
+var BUILD = '202612251739';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
