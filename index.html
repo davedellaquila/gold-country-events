@@ -761,16 +761,35 @@ html{overscroll-behavior-y:none}
     if(sp){ var sn = savedCount(); sp.innerHTML = '★ Saved' + (sn ? '<span class="n">' + sn + '</span>' : ''); sp.setAttribute('aria-pressed', state.savedOnly ? 'true' : 'false'); }
     var fp = $('free-pill');
     if(fp){ var fn = rows.filter(isFree).length; fp.innerHTML = 'Free' + (fn ? '<span class="n">' + fn + '</span>' : ''); fp.setAttribute('aria-pressed', state.freeOnly ? 'true' : 'false'); }
-    /* An active host selection gets a named, clearable chip (Dave, Dec 25,
-       2026): the host control is a dropdown, so its selection was the one
-       active filter a reader could not see — the no-invisible-filters rule. */
+    /* No invisible active filters (Dave, Dec 25, 2026 — generalized from
+       the host chip the same day): EVERY active filter gets a named chip
+       here with its own clear control — search, town, host, date range,
+       Saved, Free — whether or not its own control also shows a state.
+       Each chip clears only its own filter. */
     var ac = $('activechips');
     if(ac){
-      if(state.host){
+      var chips = [];
+      if(state.q) chips.push({ k: 'q', label: 'Search: \u201C' + state.q + '\u201D' });
+      if(state.town) chips.push({ k: 'town', label: 'Town: ' + state.town });
+      if(state.host) chips.push({ k: 'host', label: 'Host: ' + state.host });
+      if(state.when !== 'upcoming') chips.push({ k: 'when', label: 'Dates: ' + (WHEN_LABELS[state.when] || state.when) });
+      if(state.savedOnly) chips.push({ k: 'saved', label: '\u2605 Saved' });
+      if(state.freeOnly) chips.push({ k: 'free', label: 'Free' });
+      if(chips.length){
         ac.hidden = false;
-        ac.innerHTML = '<span class="activechip">Host: ' + esc(state.host) + '<button type="button" id="hostchip-x" aria-label="Clear the host filter">&#10005;</button></span>';
-        var hx = $('hostchip-x');
-        if(hx) hx.addEventListener('click', function(){ state.host = ''; var hs = $('host'); if(hs) hs.value = ''; state.shown = PAGE; render(); });
+        ac.innerHTML = chips.map(function(c){ return '<span class="activechip">' + esc(c.label) + '<button type="button" data-chip="' + c.k + '" aria-label="Clear this filter">&#10005;</button></span>'; }).join('');
+        Array.prototype.forEach.call(ac.querySelectorAll('[data-chip]'), function(b){
+          b.addEventListener('click', function(){
+            var k = b.getAttribute('data-chip');
+            if(k === 'q'){ state.q = ''; var qi = $('q'); if(qi) qi.value = ''; var sb = $('searchbox'); if(sb) sb.classList.remove('has-q'); }
+            if(k === 'town') state.town = '';
+            if(k === 'host'){ state.host = ''; var hs = $('host'); if(hs) hs.value = ''; }
+            if(k === 'when'){ state.when = 'upcoming'; Array.prototype.forEach.call(document.querySelectorAll('#when button'), function(wb){ wb.setAttribute('aria-pressed', wb.getAttribute('data-when') === 'upcoming' ? 'true' : 'false'); }); }
+            if(k === 'saved') state.savedOnly = false;
+            if(k === 'free') state.freeOnly = false;
+            state.shown = PAGE; render();
+          });
+        });
       } else { ac.hidden = true; ac.innerHTML = ''; }
     }
     var out = filtered();
@@ -1419,7 +1438,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612251729';
+var BUILD = '202612251730';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
