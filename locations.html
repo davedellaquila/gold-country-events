@@ -2552,11 +2552,11 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612261703';
+var BUILD = '202612261710';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
-  function bustUrl(v){ return location.pathname + '?v=' + v + location.hash; }
+  function bustUrl(v){ return location.pathname + '?v=' + v + '&r=' + Date.now() + location.hash; }
   function showPill(v){
     if(document.getElementById('upd-pill')) return;
     var b = document.createElement('button');
