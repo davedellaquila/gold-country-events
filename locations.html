@@ -56,14 +56,34 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
   color:var(--ink);cursor:pointer;text-align:left;min-height:44px;font-family:Inter,system-ui,sans-serif;
   box-shadow:none;pointer-events:none;transition:transform .24s ease}
 .filtersum.show{transform:translate(-50%,0);pointer-events:auto}
-.filtersum-text{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;box-shadow:var(--shadow)}
+.filtersum-text{flex:1 1 auto;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;font-weight:600;background:transparent;border:none;padding:0;box-shadow:none;min-width:0}
 .filtersum.fs-fit1 .filtersum-text{font-size:12.5px}
 .filtersum.fs-fit2 .filtersum-text{font-size:11px}
 .filtersum-cta{flex:none;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--rust);
   border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--card);box-shadow:var(--shadow)}
-@media (max-width:560px){ .filtersum{gap:6px;padding-left:8px;padding-right:6px} .filtersum-text{padding:4px 10px} .filtersum-cta{padding:4px 9px;font-size:13px} }
+@media (max-width:560px){ .filtersum{gap:6px;padding-left:8px;padding-right:6px} .filtersum-cta{padding:4px 9px;font-size:13px} .fsum-pill{font-size:12.5px;padding:2px 8px} .fsum-pill .car{display:none} .fsum-extras{font-size:12.5px;padding:2px 8px} }
 .filtersum-n{background:var(--rust);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;line-height:18px}
 @media (prefers-reduced-motion: reduce){ .filtersum{transition:none} }
+  /* Minimized-bar pill menus (fleet rollout of the events-viewer
+     experiment, Dave, Dec 26, 2026): the bar's category and geography
+     segments are pills that open menus in place. */
+  .filtersum{position:fixed}
+  .fsum-pill{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow)}
+  .fsum-pill.on{background:var(--chip);border-color:var(--rust)}
+  .fsum-pill .car{font-size:10px;opacity:.65}
+  .fsum-extras{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #fsum-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;max-height:52vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:70;text-align:left}
+  #fsum-menu[hidden]{display:none}
+  .fsum-mode{display:flex;gap:6px;padding:2px 2px 8px}
+  .fsum-mode button{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:36px}
+  .fsum-mode button.active{background:var(--chip);border-color:var(--rust)}
+  .fsum-item{display:flex;align-items:center;gap:8px;width:100%;border:none;background:none;color:var(--ink);font:inherit;font-size:14.5px;padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left;min-height:40px}
+  .fsum-item:hover{background:var(--bg)}
+  .fsum-item .fi-label{flex:1 1 auto}
+  .fsum-item .fi-n{color:var(--muted);font-size:13px}
+  .fsum-item .fi-check{color:var(--rust);font-weight:700}
+  .fsum-item.sel{font-weight:700}
+  .fsum-item.zero{opacity:.55}
 .search{width:100%;padding:12px 48px 12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;min-height:44px}
 .search-wrap{position:relative}
 .search-clear{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:32px;height:32px;min-width:32px;min-height:32px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--muted);font-size:15px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
@@ -327,10 +347,11 @@ html{overscroll-behavior-y:none}
     <p class="hero-summary"><span class="pill" id="hero-summary">Loading places…</span></p>
   </div>
   <div class="controls" id="controls">
-    <button type="button" class="filtersum" id="filtersum" aria-expanded="true" aria-label="Back to the filters">
+    <div class="filtersum" id="filtersum" aria-label="Back to the filters">
       <span class="filtersum-text" id="filtersum-text">All places</span>
-      <span class="filtersum-cta">Filters <span class="filtersum-n" id="filtersum-n" hidden>0</span> <span aria-hidden="true">&#9652;</span></span>
-    </button>
+      <span class="filtersum-cta" id="filtersum-cta">Filters <span class="filtersum-n" id="filtersum-n" hidden>0</span> <span aria-hidden="true">&#9652;</span></span>
+      <div id="fsum-menu" hidden></div>
+    </div>
     <div class="search-wrap"><input class="search" id="q" type="search" placeholder="Search places — try “distillery”, “Volcano”, “burger”…" aria-label="Search places"><button type="button" class="search-clear" id="q-clear" aria-label="Clear search" title="Clear search" hidden>&#10005;</button></div>
     <div class="filters towns" id="towns" role="group" aria-label="Filter by town"></div>
     <div class="filters" id="pills" role="group" aria-label="Filter by kind of place"></div>
@@ -1259,24 +1280,30 @@ function activeFilterCount(){
 function renderFilterSummary(){
   var t = document.getElementById('filtersum-text'), badge = document.getElementById('filtersum-n');
   if(!t) return;
-  /* Every section is named with its selected value, defaults included
-     (Dave, Dec 6, 2026): a section at its default shows its "All …"
-     value rather than disappearing — All Counties / All Towns here,
-     the category's own All label from catLabel(). One row: if the full
-     string is wide for a phone, the panel steps its font down rather
-     than wrapping or dropping a section. */
-  var parts = [catLabel()];
-  /* One geography segment only (Dave, Dec 6, 2026): the panel names
-     the geography mode in use — Counties mode shows the county value,
-     Towns mode the town value — never both at once. */
-  if(state.cat === 'outofstate'){ /* the out-of-state corner carries no California geography segment */ }
-  else if(state.geoMode === 'counties'){ parts.push(state.county ? state.county : 'All Counties'); if(state.town) parts.push(state.town); }
-  else { parts.push(state.town ? state.town : 'All Towns'); if(state.county) parts.push(state.county); }
-  if(state.q) parts.push('\u201C' + state.q + '\u201D');
-  if(state.hideVisited) parts.push('Visited hidden');
-  if(state.savedOnly) parts.push('\u2605 Saved');
-  if(state.near) parts.push((state.drive?'Drive mode':'Near me')+' \u00B7 '+nearRadiusLabel());
-  t.textContent = parts.join(' \u00B7 ');
+  /* The bar's segments are pills that double as menus (fleet rollout,
+     Dave, Dec 26, 2026): category and geography are tappable pills;
+     the remaining state (search, Visited hidden, Saved, Near me) rides
+     as a trailing text chip, as on the events viewer. Every section is
+     still named with its selected value, defaults included — a section
+     at its default shows its "All …" value rather than disappearing. */
+  var html = '<button type="button" class="fsum-pill' + (state.cat !== 'all' ? ' on' : '') + '" data-seg="cat">' + esc(catLabel()) + ' <span class="car">&#9662;</span></button>';
+  if(state.cat !== 'outofstate'){
+    var geoParts = [];
+    if(state.geoMode === 'counties'){ geoParts.push(state.county ? state.county : 'All Counties'); if(state.town) geoParts.push(state.town); }
+    else { geoParts.push(state.town ? state.town : 'All Towns'); if(state.county) geoParts.push(state.county); }
+    html += '<button type="button" class="fsum-pill' + ((state.county || state.town) ? ' on' : '') + '" data-seg="geo">' + esc(geoParts.join(' \u00B7 ')) + ' <span class="car">&#9662;</span></button>';
+  }
+  var extras = [];
+  if(state.q) extras.push('\u201C' + state.q + '\u201D');
+  if(state.hideVisited) extras.push('Visited hidden');
+  if(state.savedOnly) extras.push('\u2605 Saved');
+  if(state.near) extras.push((state.drive ? 'Drive mode' : 'Near me') + ' \u00B7 ' + nearRadiusLabel());
+  if(extras.length) html += '<span class="fsum-extras">' + esc(extras.join(' \u00B7 ')) + '</span>';
+  t.innerHTML = html;
+  t.querySelectorAll('.fsum-pill').forEach(function(p){
+    p.addEventListener('click', function(ev){ ev.stopPropagation(); toggleFsumMenu(p.getAttribute('data-seg')); });
+  });
+  if(fsumSeg && !t.querySelector('[data-seg="' + fsumSeg + '"]')) closeFsumMenu();
   var n = activeFilterCount();
   if(badge){ badge.hidden = n === 0; badge.textContent = n; }
   var bar = document.getElementById('filtersum');
@@ -1288,6 +1315,79 @@ function renderFilterSummary(){
   var sp = $('saved-only');
   if(sp){ var sn = Object.keys(savedSet).length; sp.textContent = '\u2605 Saved' + (sn ? ' (' + sn + ')' : ''); sp.setAttribute('aria-pressed', state.savedOnly ? 'true' : 'false'); }
 }
+/* ---------- Minimized-bar pill menus ---------- */
+var fsumSeg = null;
+function catCounts(){
+  var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, cafes:0, grills:0, mexican:0, cider:0, bbq:0, sandwiches:0, poi:0, other:0, overlooks:0, pullouts:0, lakes:0, waterfalls:0, breweries:0, lodging:0, outofstate:0};
+  rows.forEach(function(r){ if(isOutOfState(r)){ if(state.hideVisited && visited[r.slug]) return; if(state.savedOnly && !savedSet[r.slug]) return; var oq=normName(state.q); if(oq && r._hay.indexOf(oq)===-1) return; counts.outofstate++; return; } if(!passesExcept(r, 'cat')) return; counts.all++; counts[r._cat]++; if(r._cat!=='winery' && WINERY_NAMES[(r.name||'').toLowerCase()]) counts.winery++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
+  return counts;
+}
+function fsumItemsHTML(items, current){
+  return items.map(function(it){
+    var sel = it.v === current;
+    return '<button type="button" class="fsum-item' + (sel ? ' sel' : '') + ((it.count === 0 && !sel) ? ' zero' : '') + '" data-v="' + esc(it.v) + '"><span class="fi-label">' + esc(it.label) + '</span>' + (sel ? '<span class="fi-check">&#10003;</span>' : '<span class="fi-n">' + it.count + '</span>') + '</button>';
+  }).join('');
+}
+function buildFsumMenu(seg){
+  var menu = document.getElementById('fsum-menu'); if(!menu) return;
+  var html = '';
+  if(seg === 'cat'){
+    var counts = catCounts();
+    html = fsumItemsHTML(CATS.map(function(c){ return {v: c.id, label: c.label, count: counts[c.id] || 0}; }), state.cat);
+  } else {
+    html = '<div class="fsum-mode" role="group" aria-label="Browse by counties or towns">'
+      + '<button type="button" data-mode="counties" class="' + (state.geoMode === 'counties' ? 'active' : '') + '">Counties</button>'
+      + '<button type="button" data-mode="towns" class="' + (state.geoMode === 'towns' ? 'active' : '') + '">Towns</button></div>';
+    if(state.geoMode === 'counties'){
+      var cc = facetCounties();
+      var names = []; var seen = {};
+      rows.forEach(function(r){ var rg = r.region || ''; if(/ County$/.test(rg) && !seen[rg]){ seen[rg] = 1; names.push(rg); } });
+      names.sort();
+      var allN = 0; rows.forEach(function(r){ if(passesExcept(r, 'county')) allN++; });
+      html += fsumItemsHTML([{v: '', label: 'All counties', count: allN}].concat(names.map(function(cn){ return {v: cn, label: cn, count: cc[cn] || 0}; })), state.county);
+    } else {
+      var tc = facetTowns();
+      if(state.county){ rows.forEach(function(r){ if(r.city && r.region === state.county && !isOutOfState(r) && !(r.city in tc)) tc[r.city] = 0; }); }
+      else { rows.forEach(function(r){ if(r.city && !isOutOfState(r) && !(r.city in tc)) tc[r.city] = 0; }); }
+      var tnames = Object.keys(tc).sort();
+      var allT = 0; rows.forEach(function(r){ if(passesExcept(r, 'town')) allT++; });
+      html += fsumItemsHTML([{v: '', label: 'All towns', count: allT}].concat(tnames.map(function(tn){ return {v: tn, label: tn, count: tc[tn]}; })), state.town);
+    }
+  }
+  menu.innerHTML = html;
+  menu.querySelectorAll('button[data-mode]').forEach(function(b){
+    b.addEventListener('click', function(ev){ ev.stopPropagation(); var v = b.getAttribute('data-mode'); if(state.geoMode !== v){ state.geoMode = v; saveState(); renderTowns(); renderFilterSummary(); showFsumMenu('geo'); } });
+  });
+  menu.querySelectorAll('button.fsum-item').forEach(function(b){
+    b.addEventListener('click', function(ev){ ev.stopPropagation(); applyFsumPick(seg, b.getAttribute('data-v')); });
+  });
+}
+function showFsumMenu(seg){ fsumSeg = seg; buildFsumMenu(seg); document.getElementById('fsum-menu').hidden = false; }
+function closeFsumMenu(){ fsumSeg = null; var m = document.getElementById('fsum-menu'); if(m) m.hidden = true; }
+function toggleFsumMenu(seg){ if(fsumSeg === seg){ closeFsumMenu(); } else { showFsumMenu(seg); } }
+function applyFsumPick(seg, v){
+  if(seg === 'cat'){
+    state.cat = (state.cat === v && v !== 'all') ? 'all' : v;
+    if(state.cat === 'outofstate'){ state.county = ''; state.town = ''; townsOpen = false; }
+  } else if(state.geoMode === 'counties'){
+    state.county = (state.county === v && v !== '') ? '' : v;
+    if(state.county && state.town){
+      var inCounty = false;
+      rows.forEach(function(r){ if(r.city === state.town && r.region === state.county) inCounty = true; });
+      if(!inCounty) state.town = '';
+    }
+    townsOpen = false;
+  } else {
+    state.town = (state.town === v && v !== '') ? '' : v;
+    townsOpen = false;
+  }
+  state.shown = PAGE; saveState(); closeFsumMenu(); renderPills(); renderGrid(true);
+}
+document.addEventListener('click', function(e){
+  var bar = document.getElementById('filtersum');
+  if(bar && !bar.contains(e.target)) closeFsumMenu();
+});
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeFsumMenu(); });
 var mbTicking = false;
 function onMinibarScroll(){
   if(mbTicking) return;
@@ -1298,12 +1398,14 @@ function onMinibarScroll(){
     if(!c || !bar) return;
     var bottom = c.getBoundingClientRect().bottom;
     if(bottom <= 72) bar.classList.add('show');
-    else if(bottom > 140) bar.classList.remove('show');
+    else if(bottom > 140){ bar.classList.remove('show'); closeFsumMenu(); }
   });
 }
 window.addEventListener('scroll', onMinibarScroll, {passive: true});
 window.addEventListener('touchmove', onMinibarScroll, {passive: true});
-document.getElementById('filtersum').addEventListener('click', function(){
+document.getElementById('filtersum').addEventListener('click', function(e){
+  if(e.target.closest && (e.target.closest('.fsum-pill') || e.target.closest('#fsum-menu'))) return;
+  closeFsumMenu();
   /* Panel tap lands in the search box (Dave, Dec 13, 2026): focus first,
      inside the tap gesture so iOS raises the keyboard, then glide so the
      search box sits at the viewport top — the landing scrollToResults
@@ -2448,7 +2550,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612251918';
+var BUILD = '202612261631';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
