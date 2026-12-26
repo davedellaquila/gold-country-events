@@ -132,6 +132,7 @@
      on the bar. Tapping anywhere else on the bar keeps the scroll-back. */
   .fsum-pill{border:1px solid var(--line2);background:var(--surface);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.20)}
   .fsum-pill.on{border-color:var(--rust);color:var(--rust)}
+  .fsum-pill.open{outline:3px solid var(--focus);outline-offset:-3px}
   .fsum-pill .car{font-size:10px;opacity:.65;margin-left:2px}
   .fsum-sep{opacity:.55;margin:0 2px}
   .fsum-menu{position:absolute;top:calc(100% + 8px);left:6px;right:6px;background:var(--surface);border:1px solid var(--line2);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:6px;max-height:46vh;overflow:auto;z-index:61;cursor:default;text-align:left}
@@ -953,7 +954,7 @@ html{overscroll-behavior-y:none}
        than wrapping or dropping a section. Refreshed from render(), so
        every selection path keeps it live. */
     function pill(seg, label, on){
-      return '<button type="button" class="fsum-pill' + (on ? ' on' : '') + '" data-seg="' + seg + '">' + esc(label) + '<span class="car" aria-hidden="true">&#9662;</span></button>';
+      return '<button type="button" class="fsum-pill' + (on ? ' on' : '') + (fsumSeg === seg ? ' open' : '') + '" data-seg="' + seg + '" aria-expanded="' + (fsumSeg === seg ? 'true' : 'false') + '">' + esc(label) + '<span class="car" aria-hidden="true">&#9662;</span></button>';
     }
     var html = pill('when', WHEN_LABELS[state.when] || 'Upcoming', state.when !== 'upcoming')
       + '<span class="fsum-sep">\u00B7</span>' + pill('town', state.town ? state.town : 'All Towns', !!state.town)
@@ -998,7 +999,8 @@ html{overscroll-behavior-y:none}
      value again reselects the group's default (All towns / All hosts /
      Upcoming), per the fleet pill rule. Tap outside or Esc closes. */
   var fsumSeg = null;
-  function closeFsumMenu(){ var m = $('fsum-menu'); if(m) m.hidden = true; fsumSeg = null; }
+  function paintFsumOpen(){ Array.prototype.forEach.call(document.querySelectorAll('#filtersum .fsum-pill'), function(p){ var open = p.getAttribute('data-seg') === fsumSeg; p.classList.toggle('open', open); p.setAttribute('aria-expanded', open ? 'true' : 'false'); }); }
+  function closeFsumMenu(){ var m = $('fsum-menu'); if(m) m.hidden = true; fsumSeg = null; paintFsumOpen(); }
   function fsumItems(seg){
     var items = [];
     if(seg === 'when'){
@@ -1043,6 +1045,7 @@ html{overscroll-behavior-y:none}
       });
     });
     m.hidden = false;
+    paintFsumOpen();
   }
   document.addEventListener('click', function(e){
     var bar = $('filtersum'), m = $('fsum-menu');
@@ -1534,7 +1537,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612251918';
+var BUILD = '202612261703';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

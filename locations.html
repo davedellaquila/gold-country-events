@@ -70,6 +70,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
   .filtersum{position:fixed}
   .fsum-pill{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow)}
   .fsum-pill.on{background:var(--chip);border-color:var(--rust)}
+  .fsum-pill.open{outline:3px solid var(--gold);outline-offset:-3px}
   .fsum-pill .car{font-size:10px;opacity:.65}
   .fsum-extras{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #fsum-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;max-height:52vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:70;text-align:left}
@@ -1286,12 +1287,12 @@ function renderFilterSummary(){
      as a trailing text chip, as on the events viewer. Every section is
      still named with its selected value, defaults included — a section
      at its default shows its "All …" value rather than disappearing. */
-  var html = '<button type="button" class="fsum-pill' + (state.cat !== 'all' ? ' on' : '') + '" data-seg="cat">' + esc(catLabel()) + ' <span class="car">&#9662;</span></button>';
+  var html = '<button type="button" class="fsum-pill' + (state.cat !== 'all' ? ' on' : '') + (fsumSeg === 'cat' ? ' open' : '') + '" data-seg="cat" aria-expanded="' + (fsumSeg === 'cat' ? 'true' : 'false') + '">' + esc(catLabel()) + ' <span class="car">&#9662;</span></button>';
   if(state.cat !== 'outofstate'){
     var geoParts = [];
     if(state.geoMode === 'counties'){ geoParts.push(state.county ? state.county : 'All Counties'); if(state.town) geoParts.push(state.town); }
     else { geoParts.push(state.town ? state.town : 'All Towns'); if(state.county) geoParts.push(state.county); }
-    html += '<button type="button" class="fsum-pill' + ((state.county || state.town) ? ' on' : '') + '" data-seg="geo">' + esc(geoParts.join(' \u00B7 ')) + ' <span class="car">&#9662;</span></button>';
+    html += '<button type="button" class="fsum-pill' + ((state.county || state.town) ? ' on' : '') + (fsumSeg === 'geo' ? ' open' : '') + '" data-seg="geo" aria-expanded="' + (fsumSeg === 'geo' ? 'true' : 'false') + '">' + esc(geoParts.join(' \u00B7 ')) + ' <span class="car">&#9662;</span></button>';
   }
   var extras = [];
   if(state.q) extras.push('\u201C' + state.q + '\u201D');
@@ -1362,8 +1363,9 @@ function buildFsumMenu(seg){
     b.addEventListener('click', function(ev){ ev.stopPropagation(); applyFsumPick(seg, b.getAttribute('data-v')); });
   });
 }
-function showFsumMenu(seg){ fsumSeg = seg; buildFsumMenu(seg); document.getElementById('fsum-menu').hidden = false; }
-function closeFsumMenu(){ fsumSeg = null; var m = document.getElementById('fsum-menu'); if(m) m.hidden = true; }
+function paintFsumOpen(){ document.querySelectorAll('#filtersum .fsum-pill').forEach(function(p){ var open = p.getAttribute('data-seg') === fsumSeg; p.classList.toggle('open', open); p.setAttribute('aria-expanded', open ? 'true' : 'false'); }); }
+function showFsumMenu(seg){ fsumSeg = seg; buildFsumMenu(seg); document.getElementById('fsum-menu').hidden = false; paintFsumOpen(); }
+function closeFsumMenu(){ fsumSeg = null; var m = document.getElementById('fsum-menu'); if(m) m.hidden = true; paintFsumOpen(); }
 function toggleFsumMenu(seg){ if(fsumSeg === seg){ closeFsumMenu(); } else { showFsumMenu(seg); } }
 function applyFsumPick(seg, v){
   if(seg === 'cat'){
@@ -2550,7 +2552,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612261631';
+var BUILD = '202612261703';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
