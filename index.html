@@ -981,9 +981,9 @@ html{overscroll-behavior-y:none}
     function pill(seg, label, on){
       return '<button type="button" class="fsum-pill' + (on ? ' on' : '') + (fsumSeg === seg ? ' open' : '') + '" data-seg="' + seg + '" aria-expanded="' + (fsumSeg === seg ? 'true' : 'false') + '">' + esc(label) + '<span class="car" aria-hidden="true">&#9662;</span>' + (on ? '<span class="pillx" data-clearx="' + seg + '" role="button" aria-label="Clear filter">&#10005;</span>' : '') + '</button>';
     }
-    var html = pill('when', WHEN_LABELS[state.when] || 'Upcoming', state.when !== 'upcoming')
+    var html = pill('host', state.host ? state.host : 'All Hosts', !!state.host)
       + '<span class="fsum-sep">\u00B7</span>' + pill('town', state.town ? state.town : 'All Towns', !!state.town)
-      + '<span class="fsum-sep">\u00B7</span>' + pill('host', state.host ? state.host : 'All Hosts', !!state.host);
+      + '<span class="fsum-sep">\u00B7</span>' + pill('when', WHEN_LABELS[state.when] || 'Upcoming', state.when !== 'upcoming'); /* pill order mirrors the panel: host, towns, then dates (Dave, Dec 28, 2026) */
     if(state.q) html += '<span class="fsum-extras">\u201C' + esc(state.q) + '\u201D<span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
     if(state.savedOnly) html += '<span class="fsum-extras">\u2605 Saved<span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
     if(state.freeOnly) html += '<span class="fsum-extras">Free<span class="pillx" data-clearx="free" role="button" aria-label="Clear free-only filter">&#10005;</span></span>';
@@ -1594,7 +1594,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282055';
+var BUILD = '202612282140';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

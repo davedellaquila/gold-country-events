@@ -1323,13 +1323,15 @@ function renderFilterSummary(){
      as a trailing text chip, as on the events viewer. Every section is
      still named with its selected value, defaults included — a section
      at its default shows its "All …" value rather than disappearing. */
-  var html = '<button type="button" class="fsum-pill' + (state.cat !== 'all' ? ' on' : '') + (fsumSeg === 'cat' ? ' open' : '') + '" data-seg="cat" aria-expanded="' + (fsumSeg === 'cat' ? 'true' : 'false') + '">' + esc(catLabel()) + ' <span class="car">&#9662;</span>' + (state.cat !== 'all' ? '<span class="pillx" data-clearx="cat" role="button" aria-label="Clear category filter">&#10005;</span>' : '') + '</button>';
+  var catPill = '<button type="button" class="fsum-pill' + (state.cat !== 'all' ? ' on' : '') + (fsumSeg === 'cat' ? ' open' : '') + '" data-seg="cat" aria-expanded="' + (fsumSeg === 'cat' ? 'true' : 'false') + '">' + esc(catLabel()) + ' <span class="car">&#9662;</span>' + (state.cat !== 'all' ? '<span class="pillx" data-clearx="cat" role="button" aria-label="Clear category filter">&#10005;</span>' : '') + '</button>';
+  var geoPill = '';
   if(state.cat !== 'outofstate'){
     var geoParts = [];
     if(state.geoMode === 'counties'){ geoParts.push(state.county ? state.county : 'All Counties'); if(state.town) geoParts.push(state.town); }
     else { geoParts.push(state.town ? state.town : 'All Towns'); if(state.county) geoParts.push(state.county); }
-    html += '<button type="button" class="fsum-pill' + ((state.county || state.town) ? ' on' : '') + (fsumSeg === 'geo' ? ' open' : '') + '" data-seg="geo" aria-expanded="' + (fsumSeg === 'geo' ? 'true' : 'false') + '">' + esc(geoParts.join(' \u00B7 ')) + ' <span class="car">&#9662;</span>' + ((state.county || state.town) ? '<span class="pillx" data-clearx="geo" role="button" aria-label="Clear geography filter">&#10005;</span>' : '') + '</button>';
+    geoPill = '<button type="button" class="fsum-pill' + ((state.county || state.town) ? ' on' : '') + (fsumSeg === 'geo' ? ' open' : '') + '" data-seg="geo" aria-expanded="' + (fsumSeg === 'geo' ? 'true' : 'false') + '">' + esc(geoParts.join(' \u00B7 ')) + ' <span class="car">&#9662;</span>' + ((state.county || state.town) ? '<span class="pillx" data-clearx="geo" role="button" aria-label="Clear geography filter">&#10005;</span>' : '') + '</button>';
   }
+  var html = geoPill + catPill; /* pill order mirrors the panel: geography first, then kind (Dave, Dec 28, 2026) */
   if(state.q) html += '<span class="fsum-extras">\u201C' + esc(state.q) + '\u201D<span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
   if(state.hideVisited) html += '<span class="fsum-extras">Visited hidden<span class="pillx" data-clearx="visited" role="button" aria-label="Clear hide-visited filter">&#10005;</span></span>';
   if(state.savedOnly) html += '<span class="fsum-extras">\u2605 Saved<span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
@@ -2671,7 +2673,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282107';
+var BUILD = '202612282140';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
