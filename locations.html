@@ -1356,11 +1356,15 @@ function renderFilterSummary(){
     geoPill = '<button type="button" class="fsum-pill' + ((state.county || state.town) ? ' on' : '') + (fsumSeg === 'geo' ? ' open' : '') + '" data-seg="geo" aria-expanded="' + (fsumSeg === 'geo' ? 'true' : 'false') + '">' + '<span class="pill-label">' + esc(geoParts.join(' \u00B7 ')) + '</span><span class="car">&#9662;</span>' + ((state.county || state.town) ? '<span class="pillx" data-clearx="geo" role="button" aria-label="Clear geography filter">&#10005;</span>' : '') + '</button>';
   }
   var html = geoPill + catPill; /* pill order mirrors the panel: geography first, then kind (Dave, Dec 28, 2026) */
+  /* Near me is a working menu pill in the bar, not a trip back to the
+     panel (Dave, Dec 28, 2026): its menu carries the panel's radius
+     choices, plus Off while it is active. */
+  var nearPill = '<button type="button" class="fsum-pill' + (state.near ? ' on' : '') + '" data-seg="near" aria-expanded="false"><span class="pill-label">' + (state.near ? esc((state.drive ? 'Drive mode' : 'Near me') + ' · ' + nearRadiusLabel()) : '📍 Near me') + '</span><span class="car">&#9662;</span></button>';
+  html += nearPill;
   if(state.q) html += '<span class="fsum-extras"><span class="pill-label">\u201C' + esc(state.q) + '\u201D</span><span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
   if(state.hideVisited) html += '<span class="fsum-extras"><span class="pill-label">Visited hidden</span><span class="pillx" data-clearx="visited" role="button" aria-label="Clear hide-visited filter">&#10005;</span></span>';
   if(state.savedOnly) html += '<span class="fsum-extras"><span class="pill-label">\u2605 Saved</span><span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
   var extras = [];
-  if(state.near) extras.push((state.drive ? 'Drive mode' : 'Near me') + ' \u00B7 ' + nearRadiusLabel());
   if(extras.length) html += '<span class="fsum-extras"><span class="pill-label">' + esc(extras.join(' \u00B7 ')) + '</span></span>';
   t.innerHTML = html;
   t.querySelectorAll('.fsum-pill').forEach(function(p){
@@ -1412,6 +1416,11 @@ function buildFsumMenu(seg){
   if(seg === 'cat'){
     var counts = catCounts();
     html = fsumItemsHTML(CATS.map(function(c){ return {v: c.id, label: c.label, count: counts[c.id] || 0}; }), state.cat);
+  } else if(seg === 'near'){
+    var nearItems = [];
+    if(state.near) nearItems.push({ v: 'off', label: 'Off', count: '' });
+    [['5', '5 mi'], ['10', '10 mi'], ['25', '25 mi'], ['50', '50 mi'], ['nearest', 'Nearest 50']].forEach(function(rd){ nearItems.push({ v: rd[0], label: rd[1], count: '' }); });
+    html = fsumItemsHTML(nearItems, state.near ? String(state.nearRadius) : '');
   } else {
     html = '<div class="fsum-mode" role="group" aria-label="Browse by counties or towns">'
       + '<button type="button" data-mode="counties" class="' + (state.geoMode === 'counties' ? 'active' : '') + '">Counties</button>'
@@ -1445,6 +1454,15 @@ function showFsumMenu(seg){ fsumSeg = seg; var p = document.querySelector('#filt
 function closeFsumMenu(){ fsumSeg = null; var m = document.getElementById('fsum-menu'); if(m) m.hidden = true; paintFsumOpen(); }
 function toggleFsumMenu(seg){ if(fsumSeg === seg){ closeFsumMenu(); } else { showFsumMenu(seg); } }
 function applyFsumPick(seg, v){
+  if(seg === 'near'){
+    closeFsumMenu();
+    if(v === 'off'){ if(state.near){ setNearOff(); showNearMsg(''); scrollToResultsTop(); } return; }
+    if(state.near && String(state.nearRadius) === v) return;
+    state.nearRadius = v;
+    if(state.near){ saveState(); updateNearUI(); renderPills(); renderGrid(true); }
+    else { saveState(); requestNear(true); }
+    return;
+  }
   if(seg === 'cat'){
     state.cat = (state.cat === v && v !== 'all') ? 'all' : v;
     if(state.cat === 'outofstate'){ state.county = ''; state.town = ''; townsOpen = false; }
@@ -2722,7 +2740,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282223';
+var BUILD = '202612282227';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
