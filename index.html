@@ -1469,7 +1469,7 @@ html{overscroll-behavior-y:none}
   (function(){
     var ptr=$('ptr'), label=$('ptr-label'), startY=null, pulling=false, busy=false, THRESH=72, touchId=null;
     function atTop(){ return (window.scrollY||document.documentElement.scrollTop||0)<=0; }
-    function canPull(){ return !busy && loaded && !scrim.classList.contains('open'); }
+    function canPull(){ return !busy && !scrim.classList.contains('open'); } /* no loaded gate (Dave, Dec 28, 2026): the pull is the recovery gesture FOR a stalled load */
     function hide(){ ptr.classList.remove('show'); ptr.classList.remove('busy'); ptr.style.transform=''; }
     function reset(){ pulling=false; startY=null; touchId=null; ptr._ready=false; if(!busy) hide(); }
     window.addEventListener('touchstart', function(e){
@@ -1497,7 +1497,9 @@ html{overscroll-behavior-y:none}
       busy=true;
       label.textContent='Refreshing…';
       ptr.classList.add('show'); ptr.classList.add('busy'); ptr.style.transform='translate(-50%,0)';
-      load(true).then(function(){ busy=false; hide(); label.textContent='Pull to refresh'; });
+      var settled=false;
+      var bt=setTimeout(function(){ if(settled) return; settled=true; busy=false; hide(); label.textContent='Pull to refresh'; }, 30000);
+      load(true).then(function(){ if(settled) return; settled=true; clearTimeout(bt); busy=false; hide(); label.textContent='Pull to refresh'; });
     }
     window.addEventListener('touchend', endTouch, {capture:true});
     window.addEventListener('touchcancel', reset, {capture:true});
@@ -1509,10 +1511,37 @@ html{overscroll-behavior-y:none}
     for(var i=0;i<6;i++) s += '<div class="skel pulse"><div class="a"></div><div class="b"></div><div class="c"></div></div>';
     resultsEl.innerHTML = '<div class="skel-grid" aria-label="Loading events">'+s+'</div>';
   }
+  var loadWatch=null, loadHard=null;
+  function clearLoadTimers(){ if(loadWatch){ clearTimeout(loadWatch); loadWatch=null; } if(loadHard){ clearTimeout(loadHard); loadHard=null; } }
+  function showLoadError(){
+    resultsEl.innerHTML = '<div class="state"><h2>Couldn’t reach the events database</h2>'
+      + '<p>The live listings didn’t load just now. Check your connection and try again — nothing here is cached or made up.</p>'
+      + '<button class="btn" id="retry" type="button">Try again</button></div>';
+    $('count-big').textContent = 'Events unavailable right now';
+    var r=$('retry'); if(r) r.addEventListener('click', function(){ load(); });
+  }
+  function armLoadTimers(){
+    /* Stall ladder (Dave, Dec 28, 2026): 20s without data earns an honest
+       message + a working Try again (and pull-to-refresh now arms during
+       loading too); at 45s the load times out into the error state. A
+       fetch that lands later still renders normally. */
+    clearLoadTimers();
+    loadWatch=setTimeout(function(){
+      if(loaded) return;
+      resultsEl.innerHTML = '<div class="state"><h2>Taking longer than usual</h2>'
+        + '<p>The live listings are slow to arrive — check your connection, pull down to refresh, or try again.</p>'
+        + '<button class="btn" id="retry" type="button">Try again</button></div>';
+      $('count-big').textContent = 'Still loading…';
+      var r=$('retry'); if(r) r.addEventListener('click', function(){ load(); });
+    }, 20000);
+    loadHard=setTimeout(function(){ if(!loaded) showLoadError(); }, 45000);
+  }
   function load(quiet){
     if(!quiet){ skeleton(); $('count-big').textContent = 'Loading the events database…'; $('count-small').textContent = ''; }
+    armLoadTimers();
     return fetchEvents()
       .then(function(data){
+        clearLoadTimers();
         rows = data.map(normalize).filter(function(ev){ return ev.start; });
         loaded = true;
         var st = document.querySelectorAll('#stats .stat b');
@@ -1523,11 +1552,8 @@ html{overscroll-behavior-y:none}
         if(rs){ var ev0 = findBySlug(rs); if(ev0) openDetail(ev0, true); }
       })
       .catch(function(){
-        resultsEl.innerHTML = '<div class="state"><h2>Couldn’t reach the events database</h2>'
-          + '<p>The live listings didn’t load just now. Check your connection and try again — nothing here is cached or made up.</p>'
-          + '<button class="btn" id="retry" type="button">Try again</button></div>';
-        $('count-big').textContent = 'Events unavailable right now';
-        var r=$('retry'); if(r) r.addEventListener('click', load);
+        clearLoadTimers();
+        showLoadError();
       });
   }
   /* Deep link: ?q= pre-fills the search (the locations browser links here).
@@ -1568,7 +1594,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282050';
+var BUILD = '202612282055';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

@@ -335,7 +335,7 @@ html{overscroll-behavior-y:none}
 </style>
 </head>
 <body>
-<div class="bootload" id="bootload" role="status" aria-live="polite"><div class="bootload-card"><div class="spinner" aria-hidden="true"></div><p class="loadmsg">Loading the Gold Country’s places…</p><p class="loadsub"></p></div></div>
+<div class="bootload" id="bootload" role="status" aria-live="polite"><div class="bootload-card"><div class="spinner" aria-hidden="true"></div><p class="loadmsg">Loading the Gold Country’s places…</p><p class="loadsub"></p><p class="empty-btns loadretry" hidden><button class="empty-btn" type="button" onclick="location.reload()">Tap to retry</button></p></div></div>
 <div class="wrap" id="list-view">
   <div class="hero">
     <div class="hero-brand">
@@ -366,7 +366,7 @@ html{overscroll-behavior-y:none}
   </div>
   <section id="drive-feature" class="drive-feature" hidden></section>
   <h2 id="coming-up" class="coming-up" hidden>Coming up</h2>
-  <div class="grid" id="grid"><div class="loadwrap" id="loading" role="status" aria-live="polite"><div class="spinner" aria-hidden="true"></div><p class="loadmsg">Loading the Gold Country’s places…</p><p class="loadsub" id="loadsub"></p></div></div>
+  <div class="grid" id="grid"><div class="loadwrap" id="loading" role="status" aria-live="polite"><div class="spinner" aria-hidden="true"></div><p class="loadmsg">Loading the Gold Country’s places…</p><p class="loadsub" id="loadsub"></p><p class="empty-btns loadretry" hidden><button class="empty-btn" type="button" onclick="location.reload()">Tap to retry</button></p></div></div>
   <div class="morewrap"><button class="more-btn hidden" id="more" type="button">Show more places</button></div>
   <p class="drivenote" id="drive-note" hidden>Drive mode is live while this page is open — iOS pauses location updates when the app is in the background, so keep the page up while you roll.</p>
   <section class="ovmap-wrap" id="ovmap-wrap" aria-label="Map of the places in the current view">
@@ -2471,7 +2471,7 @@ window.addEventListener('resize', (function(){ var t; return function(){ clearTi
 (function(){
   var ptr=$('ptr'), label=$('ptr-label'), startY=null, pulling=false, busy=false, THRESH=72, touchId=null;
   function atTop(){ return (window.scrollY||document.documentElement.scrollTop||0)<=0; }
-  function canPull(){ return !busy && dataReady && !currentDetail && viewer.hidden; }
+  function canPull(){ return !busy && !currentDetail && viewer.hidden; } /* no dataReady gate (Dave, Dec 28, 2026): pull-to-refresh is the recovery gesture FOR a stalled load, so it must arm while loading too */
   function hide(){ ptr.classList.remove('show'); ptr.classList.remove('busy'); ptr.style.transform=''; }
   function reset(){ pulling=false; startY=null; touchId=null; ptr._ready=false; if(!busy) hide(); }
   window.addEventListener('touchstart', function(e){
@@ -2505,7 +2505,16 @@ window.addEventListener('resize', (function(){ var t; return function(){ clearTi
   window.addEventListener('touchcancel', reset, {capture:true});
 })();
 function refreshPlaces(){
-  return loadLocations().then(function(all){ writeFeedCache(all); ingestLocations(all); }).catch(function(){});
+  /* Always settles (Dave, Dec 28, 2026): a refresh during a stalled boot
+     is the recovery path, so a refresh that fails — or itself stalls past
+     30s — surfaces the boot error card (which carries its own retry)
+     instead of leaving the spinner, and the PTR busy flag always clears. */
+  return new Promise(function(resolve){
+    var done=false;
+    var timer=setTimeout(function(){ if(done) return; done=true; if(!dataReady) bootLoadError(); resolve(); }, 30000);
+    loadLocations().then(function(all){ if(done) return; done=true; clearTimeout(timer); writeFeedCache(all); ingestLocations(all); resolve(); })
+                   .catch(function(){ if(done) return; done=true; clearTimeout(timer); if(!dataReady) bootLoadError(); resolve(); });
+  });
 }
 
 /* ---------- boot: route first, then data ---------- */
@@ -2635,8 +2644,12 @@ if(cacheBooted){
 setTimeout(function(){
   var el=document.getElementById('loading');
   var bl2=document.getElementById('bootload');
-  if(el || (bl2 && !bl2.hidden)){ document.querySelectorAll('.loadsub').forEach(function(s){ s.textContent='Taking longer than usual — check your connection, or pull down to refresh.'; }); }
+  if(el || (bl2 && !bl2.hidden)){ document.querySelectorAll('.loadsub').forEach(function(s){ s.textContent='Taking longer than usual — check your connection, or pull down to refresh.'; }); document.querySelectorAll('.loadretry').forEach(function(r){ r.hidden=false; }); }
 }, 20000);
+/* Hard stall timeout (Dave, Dec 28, 2026): a fetch still unsettled at 45s
+   stops spinning and lands on the recoverable error card (its retry
+   reloads). If the fetch lands later anyway, ingest replaces the card. */
+setTimeout(function(){ if(!dataReady) bootLoadError(); }, 45000);
 
 /* Cmd-F (macOS) / Ctrl-F (Windows) focuses the text filter instead of
    the browser's native find — fleet standing rule (Dave, 2026-12-16). */
@@ -2658,7 +2671,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282050';
+var BUILD = '202612282055';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
