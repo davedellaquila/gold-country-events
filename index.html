@@ -818,6 +818,7 @@ html{overscroll-behavior-y:none}
             if(k === 'saved') state.savedOnly = false;
             if(k === 'free') state.freeOnly = false;
             state.shown = PAGE; render();
+            if(k !== 'q') scrollToResultsTop();
           });
         });
       } else { ac.hidden = true; ac.innerHTML = ''; }
@@ -946,6 +947,18 @@ html{overscroll-behavior-y:none}
     if(state.freeOnly) n++;
     return n;
   }
+  function scrollToResultsTop(){
+    /* Pill-clear landing (Dave, Dec 28, 2026): after a circled-x clear,
+       land at the top of the results \u2014 the count line at the top of the
+       viewport, under the sticky minibar, first cards below. */
+    var cl = document.querySelector('.countline'); if(!cl) return;
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      var bar = document.getElementById('filtersum');
+      var bh = (bar && bar.classList.contains('show')) ? bar.offsetHeight : 0;
+      var y = cl.getBoundingClientRect().top + (window.scrollY || 0) - bh - 8;
+      window.scrollTo({top: Math.max(0, y), behavior: 'smooth'});
+    }); });
+  }
   function clearViewerFilter(kind){
     if(kind === 'when'){ state.when = 'upcoming'; Array.prototype.forEach.call(document.querySelectorAll('#when button'), function(wb){ wb.setAttribute('aria-pressed', wb.getAttribute('data-when') === state.when ? 'true' : 'false'); }); }
     else if(kind === 'town'){ state.town = ''; buildTowns(); }
@@ -956,6 +969,7 @@ html{overscroll-behavior-y:none}
     state.shown = PAGE;
     closeFsumMenu();
     render();
+    if(kind !== 'q') scrollToResultsTop();
   }
   function renderFilterSummary(){
     var t = $('filtersum-text'), badge = $('filtersum-n');
@@ -1561,7 +1575,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282024';
+var BUILD = '202612282029';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

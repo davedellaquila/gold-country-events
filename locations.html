@@ -1263,7 +1263,7 @@ function renderPills(){
   pillsEl.querySelectorAll('button[data-cat]').forEach(function(b){
     b.addEventListener('click', function(){ var v=b.getAttribute('data-cat'); state.cat=(state.cat===v && v!=='all') ? 'all' : v; if(state.cat==='outofstate'){ state.county=''; state.town=''; townsOpen=false; } state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); });
   });
-  pillsEl.querySelectorAll('.pillx').forEach(function(x){ x.addEventListener('click', function(ev){ ev.stopPropagation(); ev.preventDefault(); state.cat='all'; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); }); });
+  pillsEl.querySelectorAll('.pillx').forEach(function(x){ x.addEventListener('click', function(ev){ ev.stopPropagation(); ev.preventDefault(); state.cat='all'; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResultsTop(); }); });
   renderTowns();
   renderFilterSummary();
 }
@@ -1288,6 +1288,21 @@ function activeFilterCount(){
   if(state.near) n++;
   return n;
 }
+function scrollToResultsTop(){
+  /* Pill-clear landing (Dave, Dec 28, 2026, per his screenshot): after a
+     circled-x clear, land at the TOP OF THE RESULTS \u2014 the visited bar at
+     the top of the viewport, under the sticky minibar, count line and
+     first cards below. Distinct from scrollToResults (the search-box
+     landing kept by filter changes and Enter) and from the search
+     clear, which never scrolls. */
+  var vb = document.getElementById('visitedbar'); if(!vb) return;
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){
+    var bar = document.getElementById('filtersum');
+    var bh = (bar && bar.classList.contains('show')) ? bar.offsetHeight : 0;
+    var y = vb.getBoundingClientRect().top + (window.scrollY || 0) - bh - 8;
+    window.scrollTo({top: Math.max(0, y), behavior: 'smooth'});
+  }); });
+}
 function clearFsumFilter(kind){
   if(kind === 'cat'){ state.cat = 'all'; }
   else if(kind === 'geo'){ state.county = ''; state.town = ''; townsOpen = false; }
@@ -1295,6 +1310,7 @@ function clearFsumFilter(kind){
   else if(kind === 'saved'){ state.savedOnly = false; var sp2 = document.getElementById('saved-only'); if(sp2) sp2.setAttribute('aria-pressed', 'false'); }
   else if(kind === 'visited'){ state.hideVisited = false; if(typeof updateVisitedBar === 'function') updateVisitedBar(); }
   state.shown = PAGE; saveState(); closeFsumMenu(); renderPills(); renderGrid(true);
+  if(kind !== 'q') scrollToResultsTop();
 }
 function renderFilterSummary(){
   var t = document.getElementById('filtersum-text'), badge = document.getElementById('filtersum-n');
@@ -1551,7 +1567,7 @@ function wireGeoX(scope){
       var kind = x.getAttribute('data-clearx');
       if(kind === 'county'){ state.county = ''; }
       else if(kind === 'town'){ state.town = ''; }
-      townsOpen = false; state.shown = PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults();
+      townsOpen = false; state.shown = PAGE; saveState(); renderPills(); renderGrid(true); scrollToResultsTop();
     });
   });
 }
@@ -2639,7 +2655,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282024';
+var BUILD = '202612282029';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
