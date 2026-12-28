@@ -124,13 +124,13 @@
   .filtersum.show{transform:translate(-50%,0);pointer-events:auto}
   .filtersum-text{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
   .filtersum-cta{flex:none;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--rust);
-    border:1px solid var(--line2);border-radius:999px;padding:5px 12px;background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.20)}
-  .fsum-extras{background:var(--surface);border:1px solid var(--line2);border-radius:999px;padding:3px 10px;box-shadow:0 2px 8px rgba(0,0,0,.20);white-space:nowrap}
+    border:1px solid var(--line2);border-radius:999px;padding:8px 15px;background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.20);font-size:14px;min-height:40px}
+  .fsum-extras{background:var(--surface);border:1px solid var(--line2);border-radius:999px;padding:8px 15px;box-shadow:0 2px 8px rgba(0,0,0,.20);white-space:nowrap;font-size:14px}
   .filtersum-n{background:var(--rust);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;line-height:18px}
   /* Minimized-bar pill menus (Dave's experiment, Dec 25, 2026): each summary
      segment is a pill; tapping it opens a menu of that filter's values right
      on the bar. Tapping anywhere else on the bar keeps the scroll-back. */
-  .fsum-pill{border:1px solid var(--line2);background:var(--surface);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.20)}
+  .fsum-pill{border:1px solid var(--line2);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 15px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.20);min-height:40px}
   .fsum-pill.on{border-color:var(--rust);color:var(--rust)}
   .fsum-pill.open{outline:3px solid var(--focus);outline-offset:-3px}
   .fsum-pill .car{font-size:10px;opacity:.65;margin-left:2px}
@@ -147,10 +147,7 @@
      smaller pills, carets dropped, tighter gaps — nothing clips. */
   @media (max-width:560px){
     .filtersum{gap:6px;padding-left:8px;padding-right:6px}
-    .fsum-pill{font-size:12.5px;padding:2px 8px}
     .fsum-pill .car{display:none}
-    .fsum-extras{font-size:12.5px;padding:2px 8px}
-    .filtersum-cta{padding:4px 9px;font-size:13px}
   }
   .filtersum.fs-fit1 .filtersum-text{font-size:12.5px}
   .filtersum.fs-fit2 .filtersum-text{font-size:11px}
@@ -1571,7 +1568,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282045';
+var BUILD = '202612282050';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

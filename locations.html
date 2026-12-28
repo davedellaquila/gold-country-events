@@ -60,21 +60,21 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
 .filtersum.fs-fit1 .filtersum-text{font-size:12.5px}
 .filtersum.fs-fit2 .filtersum-text{font-size:11px}
 .filtersum-cta{flex:none;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--rust);
-  border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--card);box-shadow:var(--shadow)}
-@media (max-width:560px){ .filtersum{gap:6px;padding-left:8px;padding-right:6px} .filtersum-cta{padding:4px 9px;font-size:13px} .fsum-pill{font-size:12.5px;padding:2px 8px} .fsum-pill .car{display:none} .fsum-extras{font-size:12.5px;padding:2px 8px} }
+  border:1px solid var(--line);border-radius:999px;padding:8px 13px;background:var(--card);box-shadow:var(--shadow);font-size:13.5px;min-height:38px}
+@media (max-width:560px){ .filtersum{gap:6px;padding-left:8px;padding-right:6px} .fsum-pill .car{display:none} }
 .filtersum-n{background:var(--rust);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;line-height:18px}
 @media (prefers-reduced-motion: reduce){ .filtersum{transition:none} }
   /* Minimized-bar pill menus (fleet rollout of the events-viewer
      experiment, Dave, Dec 26, 2026): the bar's category and geography
      segments are pills that open menus in place. */
   .filtersum{position:fixed}
-  .fsum-pill{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow)}
+  .fsum-pill{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow);min-height:38px}
   .fsum-pill.on{background:var(--chip);border-color:var(--rust)}
   .fsum-pill.open{outline:3px solid var(--gold);outline-offset:-3px}
   .fsum-pill .car{font-size:10px;opacity:.65}
   .pillx{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin-left:7px;border:1.5px solid currentColor;border-radius:50%;font-size:11px;line-height:1;font-weight:700;vertical-align:middle;cursor:pointer;flex:none;opacity:.8}
   .pillx:hover{opacity:1}
-  .fsum-extras{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fsum-extras{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 13px;box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
   #fsum-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;max-height:52vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:70;text-align:left}
   #fsum-menu[hidden]{display:none}
   .fsum-mode{display:flex;gap:6px;padding:2px 2px 8px}
@@ -2658,7 +2658,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282045';
+var BUILD = '202612282050';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
