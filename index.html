@@ -147,7 +147,6 @@
      smaller pills, carets dropped, tighter gaps — nothing clips. */
   @media (max-width:560px){
     .filtersum{gap:6px;padding-left:8px;padding-right:6px}
-    .fsum-pill .car{display:none}
   }
   .filtersum.fs-fit1 .filtersum-text{font-size:12.5px}
   .filtersum.fs-fit2 .filtersum-text{font-size:11px}
@@ -1594,7 +1593,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282140';
+var BUILD = '202612282144';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

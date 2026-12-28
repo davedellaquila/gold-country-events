@@ -61,7 +61,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
 .filtersum.fs-fit2 .filtersum-text{font-size:11px}
 .filtersum-cta{flex:none;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--rust);
   border:1px solid var(--line);border-radius:999px;padding:8px 13px;background:var(--card);box-shadow:var(--shadow);font-size:13.5px;min-height:38px}
-@media (max-width:560px){ .filtersum{gap:6px;padding-left:8px;padding-right:6px} .fsum-pill .car{display:none} }
+@media (max-width:560px){ .filtersum{gap:6px;padding-left:8px;padding-right:6px} } /* mini pills keep their \u25BE menu chevron at phone width too (Dave, Dec 28, 2026) */
 .filtersum-n{background:var(--rust);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;line-height:18px}
 @media (prefers-reduced-motion: reduce){ .filtersum{transition:none} }
   /* Minimized-bar pill menus (fleet rollout of the events-viewer
@@ -2673,7 +2673,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282140';
+var BUILD = '202612282144';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
