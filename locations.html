@@ -79,6 +79,18 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
 .fsum-extras{display:inline-flex;align-items:center;min-width:0}
 .fsum-extras .pillx{flex:none}
 
+/* Scrolling mini-bar trial (Dave, Dec 28, 2026): the pill row scrolls
+   sideways at full label size instead of truncating; a soft fade marks
+   whichever edge hides more pills, and the next pill peeks at the cut.
+   The Filters CTA stays pinned outside the scroller. */
+.filtersum-text{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.filtersum-text::-webkit-scrollbar{display:none}
+.filtersum-text .fsum-pill,.filtersum-text .fsum-extras{flex:none}
+.filtersum-text .pill-label{overflow:visible;text-overflow:clip}
+.filtersum-text.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
+.filtersum-text.fade-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 26px);mask-image:linear-gradient(to right,transparent,#000 26px)}
+.filtersum-text.fade-lr{-webkit-mask-image:linear-gradient(to right,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
+
   .fsum-pill.on{background:var(--chip);border-color:var(--rust)}
   .fsum-pill.open{outline:3px solid var(--gold);outline-offset:-3px}
   .fsum-pill .car{font-size:10px;opacity:.65}
@@ -1359,13 +1371,25 @@ function renderFilterSummary(){
   var n = activeFilterCount();
   if(badge){ badge.hidden = n === 0; badge.textContent = n; }
   var bar = document.getElementById('filtersum');
-  if(bar){
-    bar.classList.remove('fs-fit1'); bar.classList.remove('fs-fit2');
-    if(t.scrollWidth > t.clientWidth) bar.classList.add('fs-fit1');
-    if(t.scrollWidth > t.clientWidth) bar.classList.add('fs-fit2');
-  }
+  if(bar){ bar.classList.remove('fs-fit1'); bar.classList.remove('fs-fit2'); }
+  updateFsumFades();
   var sp = $('saved-only');
   if(sp){ var sn = Object.keys(savedSet).length; sp.textContent = '\u2605 Saved' + (sn ? ' (' + sn + ')' : ''); sp.setAttribute('aria-pressed', state.savedOnly ? 'true' : 'false'); }
+}
+/* Scrolling mini-bar trial (Dave, Dec 28, 2026): fade whichever edge of
+   the pill row hides more content; both fades clear at the ends. */
+var fsumFadesWired = false;
+function updateFsumFades(){
+  var t = document.getElementById('filtersum-text'); if(!t) return;
+  if(!fsumFadesWired){ fsumFadesWired = true;
+    t.addEventListener('scroll', function(){ updateFsumFades(); }, { passive:true });
+    window.addEventListener('resize', function(){ updateFsumFades(); });
+  }
+  var max = t.scrollWidth - t.clientWidth;
+  var L = max > 1 && t.scrollLeft > 1, R = max > 1 && t.scrollLeft < max - 1;
+  t.classList.toggle('fade-l', L && !R);
+  t.classList.toggle('fade-r', R && !L);
+  t.classList.toggle('fade-lr', L && R);
 }
 /* ---------- Minimized-bar pill menus ---------- */
 var fsumSeg = null;
@@ -1415,7 +1439,7 @@ function buildFsumMenu(seg){
   });
 }
 function paintFsumOpen(){ document.querySelectorAll('#filtersum .fsum-pill').forEach(function(p){ var open = p.getAttribute('data-seg') === fsumSeg; p.classList.toggle('open', open); p.setAttribute('aria-expanded', open ? 'true' : 'false'); }); }
-function showFsumMenu(seg){ fsumSeg = seg; buildFsumMenu(seg); document.getElementById('fsum-menu').hidden = false; paintFsumOpen(); }
+function showFsumMenu(seg){ fsumSeg = seg; var p = document.querySelector('#filtersum .fsum-pill[data-seg="' + seg + '"]'); if(p && p.scrollIntoView) p.scrollIntoView({ block:'nearest', inline:'nearest' }); buildFsumMenu(seg); document.getElementById('fsum-menu').hidden = false; paintFsumOpen(); }
 function closeFsumMenu(){ fsumSeg = null; var m = document.getElementById('fsum-menu'); if(m) m.hidden = true; paintFsumOpen(); }
 function toggleFsumMenu(seg){ if(fsumSeg === seg){ closeFsumMenu(); } else { showFsumMenu(seg); } }
 function applyFsumPick(seg, v){
@@ -2683,7 +2707,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282159';
+var BUILD = '202612282202';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
