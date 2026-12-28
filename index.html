@@ -134,6 +134,8 @@
   .fsum-pill.on{border-color:var(--rust);color:var(--rust)}
   .fsum-pill.open{outline:3px solid var(--focus);outline-offset:-3px}
   .fsum-pill .car{font-size:10px;opacity:.65;margin-left:2px}
+  .pillx{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin-left:7px;border:1.5px solid currentColor;border-radius:50%;font-size:11px;line-height:1;font-weight:700;vertical-align:middle;cursor:pointer;flex:none;opacity:.8}
+  .pillx:hover{opacity:1}
   .fsum-sep{opacity:.55;margin:0 2px}
   .fsum-menu{position:absolute;top:calc(100% + 8px);left:6px;right:6px;background:var(--surface);border:1px solid var(--line2);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:6px;max-height:46vh;overflow:auto;z-index:61;cursor:default;text-align:left}
   .fsum-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:none;background:none;color:var(--ink);font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
@@ -943,6 +945,17 @@ html{overscroll-behavior-y:none}
     if(state.freeOnly) n++;
     return n;
   }
+  function clearViewerFilter(kind){
+    if(kind === 'when'){ state.when = 'upcoming'; Array.prototype.forEach.call(document.querySelectorAll('#when button'), function(wb){ wb.setAttribute('aria-pressed', wb.getAttribute('data-when') === state.when ? 'true' : 'false'); }); }
+    else if(kind === 'town'){ state.town = ''; buildTowns(); }
+    else if(kind === 'host'){ state.host = ''; var hs = $('host'); if(hs) hs.value = ''; }
+    else if(kind === 'q'){ var q = $('q'); if(q) q.value = ''; state.q = ''; }
+    else if(kind === 'saved'){ state.savedOnly = false; var sp = $('saved-pill'); if(sp) sp.setAttribute('aria-pressed', 'false'); }
+    else if(kind === 'free'){ state.freeOnly = false; var fp = $('free-pill'); if(fp) fp.setAttribute('aria-pressed', 'false'); }
+    state.shown = PAGE;
+    closeFsumMenu();
+    render();
+  }
   function renderFilterSummary(){
     var t = $('filtersum-text'), badge = $('filtersum-n');
     if(!t) return;
@@ -954,19 +967,22 @@ html{overscroll-behavior-y:none}
        than wrapping or dropping a section. Refreshed from render(), so
        every selection path keeps it live. */
     function pill(seg, label, on){
-      return '<button type="button" class="fsum-pill' + (on ? ' on' : '') + (fsumSeg === seg ? ' open' : '') + '" data-seg="' + seg + '" aria-expanded="' + (fsumSeg === seg ? 'true' : 'false') + '">' + esc(label) + '<span class="car" aria-hidden="true">&#9662;</span></button>';
+      return '<button type="button" class="fsum-pill' + (on ? ' on' : '') + (fsumSeg === seg ? ' open' : '') + '" data-seg="' + seg + '" aria-expanded="' + (fsumSeg === seg ? 'true' : 'false') + '">' + esc(label) + '<span class="car" aria-hidden="true">&#9662;</span>' + (on ? '<span class="pillx" data-clearx="' + seg + '" role="button" aria-label="Clear filter">&#10005;</span>' : '') + '</button>';
     }
     var html = pill('when', WHEN_LABELS[state.when] || 'Upcoming', state.when !== 'upcoming')
       + '<span class="fsum-sep">\u00B7</span>' + pill('town', state.town ? state.town : 'All Towns', !!state.town)
       + '<span class="fsum-sep">\u00B7</span>' + pill('host', state.host ? state.host : 'All Hosts', !!state.host);
+    if(state.q) html += '<span class="fsum-extras">\u201C' + esc(state.q) + '\u201D<span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
+    if(state.savedOnly) html += '<span class="fsum-extras">\u2605 Saved<span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
+    if(state.freeOnly) html += '<span class="fsum-extras">Free<span class="pillx" data-clearx="free" role="button" aria-label="Clear free-only filter">&#10005;</span></span>';
     var extras = [];
-    if(state.q) extras.push('\u201C' + state.q + '\u201D');
-    if(state.savedOnly) extras.push('\u2605 Saved');
-    if(state.freeOnly) extras.push('Free');
     if(extras.length) html += '<span class="fsum-extras">' + esc(extras.join(' \u00B7 ')) + '</span>';
     t.innerHTML = html;
     Array.prototype.forEach.call(t.querySelectorAll('.fsum-pill'), function(p){
       p.addEventListener('click', function(e){ e.stopPropagation(); toggleFsumMenu(p.getAttribute('data-seg')); });
+    });
+    Array.prototype.forEach.call(t.querySelectorAll('.pillx'), function(x){
+      x.addEventListener('click', function(e){ e.stopPropagation(); e.preventDefault(); clearViewerFilter(x.getAttribute('data-clearx')); });
     });
     var n = activeFilterCount();
     if(badge){ badge.hidden = n === 0; badge.textContent = n; }
@@ -1055,6 +1071,7 @@ html{overscroll-behavior-y:none}
   $('filtersum').addEventListener('click', function(e){
     var m = $('fsum-menu');
     if(m && !m.hidden && m.contains(e.target)) return;
+    if(e.target.closest && e.target.closest('.pillx')) return;
     /* Panel tap lands in the search box (Dave, Dec 13, 2026): focus
        first, inside the tap gesture so iOS raises the keyboard, then
        glide so the search box sits at the viewport top — the landing
@@ -1537,7 +1554,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612261710';
+var BUILD = '202612281943';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

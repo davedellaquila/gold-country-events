@@ -72,6 +72,8 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
   .fsum-pill.on{background:var(--chip);border-color:var(--rust)}
   .fsum-pill.open{outline:3px solid var(--gold);outline-offset:-3px}
   .fsum-pill .car{font-size:10px;opacity:.65}
+  .pillx{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin-left:7px;border:1.5px solid currentColor;border-radius:50%;font-size:11px;line-height:1;font-weight:700;vertical-align:middle;cursor:pointer;flex:none;opacity:.8}
+  .pillx:hover{opacity:1}
   .fsum-extras{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #fsum-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;max-height:52vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:70;text-align:left}
   #fsum-menu[hidden]{display:none}
@@ -537,7 +539,7 @@ var CAT_LABEL = {marker:'Historical marker', winery:'Winery & vineyard', food:'F
 var TAGS = {
   burger: {"ikedas":1,"friar-tucks":1,"wise-villa-winery":1,"old-town-grill":1,"shoestring":1,"88-giant-burgers-to-go":1,"kennedys-pioneer-burger":1,"mel-and-fayes-diner":1,"sizemores-country-store":1,"cavanas-pub-and-grub":1,"marlene-and-glens-diner":1,"helwig-winery":1,"villa-toscano-winery-bistro":1,"the-end-of-nowhere":1,"websters-country-burger-drive-in":1,"frosty":1,"ironstone-vineyards":1,"diamondback-grill":1,"jamestown-frosty":1,"lake-alpine-lodge":1,"walker-burger":1,"bootleggers-old-town-tavern":1,"south-pine-cafe":1,"giant-burger-arnold":1,"rojos-tavern":1,"sno-flake-drive-in":1,"tahoe-bros-charbroiled-burgers":1,"cold-water-brewery-and-grill":1,"california-burger-company":1,"cutthroat-tavern":1,"buena-vista-store":1,"acorn-ridge-casino-stonecreek-kitchen":1,"angies-place":1,"patio-drive-in":1,"crazy-eddies-panini-grill":1,"gooneys-bar-and-grill":1,"murphys-pourhouse":1,"cooks-station":1,"hams-station-cafe":1,"the-lube-room-saloon":1,"lucky-beaver-bar-and-burger":1,"burger-lounge":1,"berts-caf\u00e9":1,"flight-deck-grill-and-golf-club":1,"gibsons-roadhouse-cafe":1,"jones-store":1,"red-dirt-saloon-and-grill":1,"sierra-house-pub-and-eatery":1},
   pizza: {"gold-dust-pizza":1,"round-table-pizza-jackson":1,"rays-take-and-bake-pizza-jackson":1,"rays-take-and-bake-pizza-pioneer":1,"pine-grove-pizza":1,"paisanos-pizzeria":1,"crush-pizzeria":1,"moonrise-pizza":1,"mikes-pizza":1,"round-table-pizza-angels-camp":1,"murphys-pizza-co":1,"pizza-factory-arnold":1,"rolling-dough-pizza":1,"casa-piedra-pizzeria":1,"round-table-pizza-valley-springs":1,"firewood":1,"st-charles-saloon":1,"round-table-pizza-placerville":1,"pizza-factory-placerville":1,"bene-ristorante-italiano":1,"spankys-pizza":1,"pizza-plus-placerville":1,"golden-crust-pizza-and-bar":1,"pizza-norcia":1,"wallys-pizza-bar":1,"pizza-factory-cameron-park":1,"base-camp-pizza-co":1,"lake-tahoe-pizza-company":1,"slice-of-sierra-pizza":1,"round-table-pizza-south-lake-tahoe":1,"blue-dog-pizza-midtown":1,"blue-dog-pizza-stateline":1,"old-town-pizza-auburn":1,"coyote-pizzeria":1,"round-table-pizza-auburn":1,"main-street-pizza-colfax":1,"il-pizzaiolo":1,"lamppost-pizza":1,"tuscany-gardens-pizzeria":1,"bicycle-thief":1,"round-table-pizza-grass-valley":1,"miner-moes-pizza":1,"three-forks-bakery-and-brewing":1,"the-pizza-joint":1,"mikes-pizza-of-sonora":1,"round-table-pizza-sonora":1,"pizza-factory-twain-harte":1,"pizza-plus-jamestown":1,"formaggio-pizza-express":1,"sierra-taphouse-and-pizza":1,"emberz":1,"pizza-factory-mariposa":1,"mariposa-take-n-bake-pizza":1,"the-grove-house":1,"stonefly":1},
-  saloon: {"buena-vista-store":1,"the-lube-room-saloon":1,"murphys-historic-hotel-and-saloon":1,"branding-iron-saloon":1,"iron-door-saloon":1,"jack-douglass-saloon":1,"st-charles-saloon":1,"golden-gate-saloon-holbrooke-hotel":1,"hotel-leger-restaurant-and-saloon":1,"georgetown-hotel-and-saloon":1,"serventes-saloon":1,"the-national-bar":1,"poor-reds-bar-b-q":1,"the-howards-mystic-saloon":1,"red-dirt-saloon-and-grill":1,"pioneer-saloon":1},
+  saloon: {"buena-vista-store":1,"the-lube-room-saloon":1,"murphys-historic-hotel-and-saloon":1,"branding-iron-saloon":1,"iron-door-saloon":1,"jack-douglass-saloon":1,"st-charles-saloon":1,"golden-gate-saloon-holbrooke-hotel":1,"hotel-leger-restaurant-and-saloon":1,"georgetown-hotel-and-saloon":1,"serventes-saloon":1,"the-national-bar":1,"poor-reds-bar-b-q":1,"the-howards-mystic-saloon":1,"red-dirt-saloon-and-grill":1,"pioneer-saloon":1,"the-copper-room":1},
   roadhouse: {"gibsons-roadhouse-cafe":1,"poor-reds-bar-b-q":1,"pjs-roadhouse":1,"miners-roadhouse-140":1}
 };
 /* classifier pills (Dave, Nov 24, 2026): signal-based, not slug lists.
@@ -676,7 +678,7 @@ function isLake(r){ return !!LAKE_SLUGS[r.slug]; }
    waterfall records are few (one vista sight, three plaques whose subject
    is waterfalls), so the pill is a verified slug set, LAKE_SLUGS style.
    New waterfall records join by slug when a sweep verifies the place. */
-var WATERFALL_SLUGS = { 'leavitt-falls-vista-point': 1, 'disappearing-waterfalls': 1, 'trails-and-waterfalls': 1, 'waterfalls-of-yosemite-valley': 1, 'bassi-falls': 1, 'bridal-veil-falls': 1, 'horsetail-falls': 1, 'hidden-falls': 1, 'codfish-falls': 1, 'beale-falls': 1, 'grouse-falls': 1 };
+var WATERFALL_SLUGS = { 'leavitt-falls-vista-point': 1, 'disappearing-waterfalls': 1, 'trails-and-waterfalls': 1, 'waterfalls-of-yosemite-valley': 1, 'bassi-falls': 1, 'bridal-veil-falls': 1, 'horsetail-falls': 1, 'hidden-falls': 1, 'codfish-falls': 1, 'beale-falls': 1, 'grouse-falls': 1, 'burney-falls': 1 };
 function isWaterfall(r){ return !!WATERFALL_SLUGS[r.slug]; }
 /* BBQ (Dave, Dec 6, 2026): a food-side pill for barbecue-identity places —
    restaurants whose identity is smoked meat, verified by the Gold Country
@@ -857,6 +859,7 @@ function requestNear(scroll){
     state.near=true; saveState(); updateNearUI(); renderPills(); renderGrid(true);
     if(scroll) scrollToResults();
   }, function(err){
+    if(err && err.code===1) forgetGeoGrant();
     if(err && err.code===1) showNearMsg('Location is off for this site. To use Near me, allow location for this page in your browser or iPhone Settings, then tap Near me again.');
     else if(err && err.code===3) showNearMsg('That took too long to get a location fix \u2014 tap Near me to try again.');
     else showNearMsg('Your location is not available right now \u2014 the list is unchanged.');
@@ -1248,12 +1251,13 @@ function renderPills(){
   rows.forEach(function(r){ if(isOutOfState(r)){ if(state.hideVisited && visited[r.slug]) return; if(state.savedOnly && !savedSet[r.slug]) return; var oq=normName(state.q); if(oq && r._hay.indexOf(oq)===-1) return; counts.outofstate++; return; } if(!passesExcept(r, 'cat')) return; counts.all++; counts[r._cat]++; if(r._cat!=='winery' && WINERY_NAMES[(r.name||'').toLowerCase()]) counts.winery++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
   var html='';
   CATS.forEach(function(c){
-    html+='<button type="button" data-cat="'+c.id+'" class="'+(state.cat===c.id?'active':(counts[c.id]===0?'zero':''))+'" aria-pressed="'+(state.cat===c.id)+'">'+esc(c.label)+' ('+counts[c.id]+')</button>';
+    html+='<button type="button" data-cat="'+c.id+'" class="'+(state.cat===c.id?'active':(counts[c.id]===0?'zero':''))+'" aria-pressed="'+(state.cat===c.id)+'">'+esc(c.label)+' ('+counts[c.id]+')'+((state.cat===c.id&&c.id!=='all')?'<span class="pillx" data-clearx="cat" role="button" aria-label="Clear category filter">&#10005;</span>':'')+'</button>';
   });
   pillsEl.innerHTML=html;
   pillsEl.querySelectorAll('button[data-cat]').forEach(function(b){
     b.addEventListener('click', function(){ var v=b.getAttribute('data-cat'); state.cat=(state.cat===v && v!=='all') ? 'all' : v; if(state.cat==='outofstate'){ state.county=''; state.town=''; townsOpen=false; } state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); });
   });
+  pillsEl.querySelectorAll('.pillx').forEach(function(x){ x.addEventListener('click', function(ev){ ev.stopPropagation(); ev.preventDefault(); state.cat='all'; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); }); });
   renderTowns();
   renderFilterSummary();
 }
@@ -1278,6 +1282,14 @@ function activeFilterCount(){
   if(state.near) n++;
   return n;
 }
+function clearFsumFilter(kind){
+  if(kind === 'cat'){ state.cat = 'all'; }
+  else if(kind === 'geo'){ state.county = ''; state.town = ''; townsOpen = false; }
+  else if(kind === 'q'){ var q = document.getElementById('q'); if(q) q.value = ''; state.q = ''; if(typeof updateQClear === 'function') updateQClear(); }
+  else if(kind === 'saved'){ state.savedOnly = false; var sp2 = document.getElementById('saved-only'); if(sp2) sp2.setAttribute('aria-pressed', 'false'); }
+  else if(kind === 'visited'){ state.hideVisited = false; if(typeof updateVisitedBar === 'function') updateVisitedBar(); }
+  state.shown = PAGE; saveState(); closeFsumMenu(); renderPills(); renderGrid(true);
+}
 function renderFilterSummary(){
   var t = document.getElementById('filtersum-text'), badge = document.getElementById('filtersum-n');
   if(!t) return;
@@ -1287,22 +1299,25 @@ function renderFilterSummary(){
      as a trailing text chip, as on the events viewer. Every section is
      still named with its selected value, defaults included — a section
      at its default shows its "All …" value rather than disappearing. */
-  var html = '<button type="button" class="fsum-pill' + (state.cat !== 'all' ? ' on' : '') + (fsumSeg === 'cat' ? ' open' : '') + '" data-seg="cat" aria-expanded="' + (fsumSeg === 'cat' ? 'true' : 'false') + '">' + esc(catLabel()) + ' <span class="car">&#9662;</span></button>';
+  var html = '<button type="button" class="fsum-pill' + (state.cat !== 'all' ? ' on' : '') + (fsumSeg === 'cat' ? ' open' : '') + '" data-seg="cat" aria-expanded="' + (fsumSeg === 'cat' ? 'true' : 'false') + '">' + esc(catLabel()) + ' <span class="car">&#9662;</span>' + (state.cat !== 'all' ? '<span class="pillx" data-clearx="cat" role="button" aria-label="Clear category filter">&#10005;</span>' : '') + '</button>';
   if(state.cat !== 'outofstate'){
     var geoParts = [];
     if(state.geoMode === 'counties'){ geoParts.push(state.county ? state.county : 'All Counties'); if(state.town) geoParts.push(state.town); }
     else { geoParts.push(state.town ? state.town : 'All Towns'); if(state.county) geoParts.push(state.county); }
-    html += '<button type="button" class="fsum-pill' + ((state.county || state.town) ? ' on' : '') + (fsumSeg === 'geo' ? ' open' : '') + '" data-seg="geo" aria-expanded="' + (fsumSeg === 'geo' ? 'true' : 'false') + '">' + esc(geoParts.join(' \u00B7 ')) + ' <span class="car">&#9662;</span></button>';
+    html += '<button type="button" class="fsum-pill' + ((state.county || state.town) ? ' on' : '') + (fsumSeg === 'geo' ? ' open' : '') + '" data-seg="geo" aria-expanded="' + (fsumSeg === 'geo' ? 'true' : 'false') + '">' + esc(geoParts.join(' \u00B7 ')) + ' <span class="car">&#9662;</span>' + ((state.county || state.town) ? '<span class="pillx" data-clearx="geo" role="button" aria-label="Clear geography filter">&#10005;</span>' : '') + '</button>';
   }
+  if(state.q) html += '<span class="fsum-extras">\u201C' + esc(state.q) + '\u201D<span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
+  if(state.hideVisited) html += '<span class="fsum-extras">Visited hidden<span class="pillx" data-clearx="visited" role="button" aria-label="Clear hide-visited filter">&#10005;</span></span>';
+  if(state.savedOnly) html += '<span class="fsum-extras">\u2605 Saved<span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
   var extras = [];
-  if(state.q) extras.push('\u201C' + state.q + '\u201D');
-  if(state.hideVisited) extras.push('Visited hidden');
-  if(state.savedOnly) extras.push('\u2605 Saved');
   if(state.near) extras.push((state.drive ? 'Drive mode' : 'Near me') + ' \u00B7 ' + nearRadiusLabel());
   if(extras.length) html += '<span class="fsum-extras">' + esc(extras.join(' \u00B7 ')) + '</span>';
   t.innerHTML = html;
   t.querySelectorAll('.fsum-pill').forEach(function(p){
     p.addEventListener('click', function(ev){ ev.stopPropagation(); toggleFsumMenu(p.getAttribute('data-seg')); });
+  });
+  t.querySelectorAll('.pillx').forEach(function(x){
+    x.addEventListener('click', function(ev){ ev.stopPropagation(); ev.preventDefault(); clearFsumFilter(x.getAttribute('data-clearx')); });
   });
   if(fsumSeg && !t.querySelector('[data-seg="' + fsumSeg + '"]')) closeFsumMenu();
   var n = activeFilterCount();
@@ -1406,7 +1421,7 @@ function onMinibarScroll(){
 window.addEventListener('scroll', onMinibarScroll, {passive: true});
 window.addEventListener('touchmove', onMinibarScroll, {passive: true});
 document.getElementById('filtersum').addEventListener('click', function(e){
-  if(e.target.closest && (e.target.closest('.fsum-pill') || e.target.closest('#fsum-menu'))) return;
+  if(e.target.closest && (e.target.closest('.fsum-pill') || e.target.closest('#fsum-menu') || e.target.closest('.pillx'))) return;
   closeFsumMenu();
   /* Panel tap lands in the search box (Dave, Dec 13, 2026): focus first,
      inside the tap gesture so iOS raises the keyboard, then glide so the
@@ -1495,10 +1510,10 @@ function renderCountyPills(){
   names.sort();
   var html=geoToggleHTML()+(state.town ? '<button type="button" data-town-clear="1" class="countychip" title="Clear the town filter">'+esc(state.town)+' \u2715</button>' : '')+'<button type="button" data-county="" class="'+(state.county===''?'active':'')+'" aria-pressed="'+(state.county==='')+'">All counties</button>';
   names.forEach(function(cn){
-    html+='<button type="button" data-county="'+esc(cn)+'" class="'+(state.county===cn?'active':((counts[cn]||0)===0?'zero':''))+'" aria-pressed="'+(state.county===cn)+'">'+esc(cn)+' ('+(counts[cn]||0)+')</button>';
+    html+='<button type="button" data-county="'+esc(cn)+'" class="'+(state.county===cn?'active':((counts[cn]||0)===0?'zero':''))+'" aria-pressed="'+(state.county===cn)+'">'+esc(cn)+' ('+(counts[cn]||0)+')'+((state.county===cn)?'<span class="pillx" data-clearx="county" role="button" aria-label="Clear county filter">&#10005;</span>':'')+'</button>';
   });
   townsEl.innerHTML=html;
-  wireGeoToggle();
+  wireGeoToggle(); wireGeoX(townsEl);
   var tc=townsEl.querySelector('button[data-town-clear]');
   if(tc) tc.addEventListener('click', function(){ state.town=''; townsOpen=false; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); });
   townsEl.querySelectorAll('button[data-county]').forEach(function(b){
@@ -1511,6 +1526,18 @@ function renderCountyPills(){
         if(!inCounty) state.town='';
       }
       townsOpen=false; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults();
+    });
+  });
+}
+function wireGeoX(scope){
+  scope.querySelectorAll('.pillx').forEach(function(x){
+    if(x._wired) return; x._wired = 1;
+    x.addEventListener('click', function(ev){
+      ev.stopPropagation(); ev.preventDefault();
+      var kind = x.getAttribute('data-clearx');
+      if(kind === 'county'){ state.county = ''; }
+      else if(kind === 'town'){ state.town = ''; }
+      townsOpen = false; state.shown = PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults();
     });
   });
 }
@@ -1556,7 +1583,7 @@ function renderTowns(){
   }
   var html=geoToggleHTML()+(state.county ? '<button type="button" data-county-clear="1" class="countychip" title="Clear the county filter">'+esc(state.county)+' \u2715</button>' : '')+'<button type="button" data-town="" class="'+(state.town===''?'active':'')+'" aria-pressed="'+(state.town==='')+'">All towns</button>';
   shown.forEach(function(t){
-    html+='<button type="button" data-town="'+esc(t)+'" class="'+(state.town===t?'active':(counts[t]===0?'zero':''))+'" aria-pressed="'+(state.town===t)+'">'+esc(t)+' ('+counts[t]+')</button>';
+    html+='<button type="button" data-town="'+esc(t)+'" class="'+(state.town===t?'active':(counts[t]===0?'zero':''))+'" aria-pressed="'+(state.town===t)+'">'+esc(t)+' ('+counts[t]+')'+((state.town===t)?'<span class="pillx" data-clearx="town" role="button" aria-label="Clear town filter">&#10005;</span>':'')+'</button>';
   });
   if(toggleLabel){
     html+='<button type="button" data-towns-toggle="1" class="towns-toggle" aria-expanded="'+townsOpen+'">'+toggleLabel+'</button>';
@@ -1567,7 +1594,7 @@ function renderTowns(){
   });
   var tg=townsEl.querySelector('button[data-towns-toggle]');
   if(tg) tg.addEventListener('click', function(){ townsOpen=!townsOpen; renderTowns(); });
-  wireGeoToggle();
+  wireGeoToggle(); wireGeoX(townsEl);
   var cc=townsEl.querySelector('button[data-county-clear]');
   if(cc) cc.addEventListener('click', function(){ state.county=''; townsOpen=false; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); });
 }
@@ -1876,13 +1903,27 @@ function addPin(map, parent, pins, ll, html, fill){
   hit.addTo(parent);
   pins.push(hit);
 }
-function noteFix(lat, lng){ userPos={lat:lat, lng:lng}; paintDot(ovDotLayer); refreshPlaceDots(); }
+function noteFix(lat, lng){ userPos={lat:lat, lng:lng}; try{ localStorage.setItem('gcloc.geoGranted.v1','1'); }catch(e){} paintDot(ovDotLayer); refreshPlaceDots(); }
+function geoGrantedBefore(){ try{ return localStorage.getItem('gcloc.geoGranted.v1')==='1'; }catch(e){ return false; } }
+function forgetGeoGrant(){ try{ localStorage.removeItem('gcloc.geoGranted.v1'); }catch(e){} }
 function maybeFetchFixForDot(){
   if(userPos || !navigator.geolocation) return;
-  function go(){ navigator.geolocation.getCurrentPosition(function(p){ noteFix(p.coords.latitude, p.coords.longitude); }, function(){}, {enableHighAccuracy:false, timeout:10000, maximumAge:300000}); }
+  function go(){ navigator.geolocation.getCurrentPosition(function(p){ noteFix(p.coords.latitude, p.coords.longitude); }, function(err){ if(err && err.code===1) forgetGeoGrant(); }, {enableHighAccuracy:false, timeout:10000, maximumAge:300000}); }
+  /* The permissions query alone is not a reliable gate: on iOS it can keep
+     reporting 'prompt' after the reader has already granted this site
+     location (via a Near me tap). noteFix remembers every successful fix
+     on-device (gcloc.geoGranted.v1); with that memory, calling
+     getCurrentPosition directly is safe -- a live grant answers silently,
+     and a since-revoked one fails with code 1 and clears the memory. With
+     no memory and no 'granted' answer, nothing is called and nothing
+     prompts (Dave, Dec 26, 2026: detail maps showed no blue dot). */
   if(navigator.permissions && navigator.permissions.query){
-    navigator.permissions.query({name:'geolocation'}).then(function(st){ if(st.state==='granted') go(); }).catch(function(){});
-  }
+    navigator.permissions.query({name:'geolocation'}).then(function(st){
+      if(st.state==='granted') go();
+      else if(st.state==='denied') forgetGeoGrant();
+      else if(geoGrantedBefore()) go();
+    }).catch(function(){ if(geoGrantedBefore()) go(); });
+  } else if(geoGrantedBefore()) go();
 }
 /* Blue dot + recenter on the place maps (Dave, Dec 22, 2026): the detail
    and full-screen place maps draw the same fix Near me already holds
@@ -1918,7 +1959,7 @@ function paintPlaceDot(map, layer, pinLL, addCtl){
 }
 function refreshPlaceDots(){
   if(detailMap && detailDotLayer) paintPlaceDot(detailMap, detailDotLayer, detailPin, function(){ if(!detailMeCtl) detailMeCtl=addMeControl(detailMap); });
-  if(fsMap && fsDotLayer && fsPin) paintPlaceDot(fsMap, fsDotLayer, fsPin, function(){ if(!fsMeCtl) fsMeCtl=addMeControl(fsMap); });
+  if(fsMap && fsDotLayer) paintPlaceDot(fsMap, fsDotLayer, fsPin, function(){ if(!fsMeCtl) fsMeCtl=addMeControl(fsMap); });
 }
 function syncOverviewMap(list){
   /* Empty result set: no map at all (Dave, Dec 12, 2026) — the empty-state
@@ -1947,8 +1988,33 @@ function syncOverviewMap(list){
    controls sit in sibling panes and stay crisp. No CARTO tiles, no key, no
    watermark. The choice persists on-device (gcloc.mapdark.v1); default light. */
 var mapDark=false; try{ mapDark=localStorage.getItem('gcloc.mapdark.v1')==='1'; }catch(e){}
+var ROAD_LUT = (function(){ var lut = new Uint8ClampedArray(256);
+  var pts = [[0,0],[217,217],[230,216],[242,226],[249,240],[255,255]];
+  for (var i = 0; i < 256; i++) { var y = i;
+    for (var j = 0; j < pts.length - 1; j++) { var a = pts[j], b = pts[j+1];
+      if (i >= a[0] && i <= b[0]) { var t = (i - a[0]) / ((b[0] - a[0]) || 1); t = t * t * (3 - 2 * t); y = a[1] + (b[1] - a[1]) * t; break; } }
+    lut[i] = y; }
+  return lut; })();
 function baseTiles(){
-  return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+  var layer = L.gridLayer({maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+  layer.createTile = function(coords, done){
+    var tile = document.createElement('canvas'); tile.width = 256; tile.height = 256;
+    var img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = function(){
+      var ctx = tile.getContext('2d');
+      try {
+        ctx.drawImage(img, 0, 0);
+        var id = ctx.getImageData(0, 0, 256, 256), d = id.data;
+        for (var i = 0; i < d.length; i += 4) { d[i] = ROAD_LUT[d[i]]; d[i+1] = ROAD_LUT[d[i+1]]; d[i+2] = ROAD_LUT[d[i+2]]; }
+        ctx.putImageData(id, 0, 0);
+      } catch (e) { try { ctx.drawImage(img, 0, 0); } catch (e2) {} }
+      done(null, tile);
+    };
+    img.onerror = function(){ done(new Error('tile load error'), tile); };
+    img.src = 'https://tile.openstreetmap.org/' + coords.z + '/' + coords.x + '/' + coords.y + '.png';
+    return tile;
+  };
+  return layer;
 }
 function applyMapDark(map){ if(!map) return; var el=map.getContainer(); if(el){ if(mapDark) el.classList.add('mapdark'); else el.classList.remove('mapdark'); } }
 function addBaseTiles(map){ map._baseLayer=baseTiles().addTo(map); applyMapDark(map); }
@@ -2102,8 +2168,9 @@ function openOverviewViewer(){
     var html='<b>'+esc(r.name)+'</b>'+(r.city ? '<br>'+esc(r.city) : '')+'<br><a href="#/place/'+encodeURIComponent(r.slug)+'">View details &rarr;</a>';
     addPin(fsMap, fsMap, pins, ll, html, '#9c3d1e');
   });
-  fsPin=null; fsDotLayer=null; fsMeCtl=null;
-  addDotMarkers(fsMap);
+  fsPin=null; fsMeCtl=null;
+  fsDotLayer=L.layerGroup().addTo(fsMap);
+  if(userPos) addDotMarkers(fsDotLayer); else maybeFetchFixForDot();
   if(pts.length===1) fsMap.setView(pts[0], 13, {animate:false});
   else if(pts.length>1) fsMap.fitBounds(L.latLngBounds(pts), {padding:[26,26], maxZoom:14, animate:false});
   setTimeout(function(){ if(fsMap) fsMap.invalidateSize(); }, 80);
@@ -2552,7 +2619,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612261710';
+var BUILD = '202612281938';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
