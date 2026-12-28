@@ -1008,6 +1008,12 @@ html{overscroll-behavior-y:none}
   }
   window.addEventListener('scroll', onMinibarScroll, {passive: true});
   window.addEventListener('touchmove', onMinibarScroll, {passive: true});
+  /* Bar state also computed on pageshow and once at boot, and the pills
+     boot-rendered from state (Dave, Dec 28, 2026): an immediate scroll on
+     a cold load must not meet a stale bar or a placeholder summary. */
+  window.addEventListener('pageshow', onMinibarScroll);
+  onMinibarScroll();
+  try{ renderFilterSummary(); }catch(e){}
   /* ---------- Minimized-bar pill menus (Dave's experiment, Dec 25, 2026) ----------
      A pill tap opens that filter's menu on the bar itself: values with
      faceted counts ("this many, given everything else selected"). Picking a
@@ -1554,7 +1560,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612281943';
+var BUILD = '202612282005';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

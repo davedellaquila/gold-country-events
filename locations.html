@@ -1420,6 +1420,11 @@ function onMinibarScroll(){
 }
 window.addEventListener('scroll', onMinibarScroll, {passive: true});
 window.addEventListener('touchmove', onMinibarScroll, {passive: true});
+/* Bar state is also computed on pageshow and once at boot (Dave, Dec 28,
+   2026): a restored scroll position fires no scroll event, so without an
+   initial computation the bar's state can sit stale from load. */
+window.addEventListener('pageshow', onMinibarScroll);
+onMinibarScroll();
 document.getElementById('filtersum').addEventListener('click', function(e){
   if(e.target.closest && (e.target.closest('.fsum-pill') || e.target.closest('#fsum-menu') || e.target.closest('.pillx'))) return;
   closeFsumMenu();
@@ -2575,6 +2580,12 @@ function writeFeedCache(all){
     localStorage.setItem(FEED_CACHE_KEY, JSON.stringify(slim));
   }catch(e){}
 }
+/* Boot-render the minimized bar's pills from the saved filter state
+   BEFORE any data arrives (Dave, Dec 28, 2026): the summary needs only
+   state, never rows — without this, an immediate scroll on a cold load
+   (no feed cache yet, data still in flight) shows the bar carrying its
+   bare "All places" placeholder and no pills until the fetch lands. */
+try{ renderFilterSummary(); }catch(e){}
 var cachedFeed=readFeedCache(), cacheBooted=false;
 if(cachedFeed){
   try{ ingestLocations(cachedFeed.rows); cacheBooted=true; }catch(e){ cacheBooted=false; }
@@ -2622,7 +2633,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612281959';
+var BUILD = '202612282005';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
