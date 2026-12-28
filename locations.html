@@ -476,6 +476,12 @@ var LS_KEY = 'gcloc.filters.v1';
 
 function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function normName(s){ return (s||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,' ').trim(); }
+/* Search normalization (Dave, Dec 28, 2026): punctuation must neither
+   be required nor break a match — apostrophes (straight or curly)
+   are dropped so “hams”, “ham's” and “ham’s” all find Ham's Station;
+   hyphens, periods and slashes become spaces; & reads as “and”.
+   Applied to BOTH the query and the searched text; letters govern. */
+function searchNorm(s){ return (s||'').toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/'/g,'').replace(/&/g,' and ').replace(/[-.\/]/g,' ').replace(/\s+/g,' ').trim(); }
 
 /* ---------- categories (client-side derivation; the live table has no category column) ---------- */
 /* Roads (Dave, Nov 29, 2026): the California Roads catalog — category 'road'
@@ -1214,13 +1220,13 @@ function passesExcept(r, except){
   if(except!=='cat' && !inCat(r, state.cat)) return false;
   if(except!=='county' && state.cat!=='outofstate' && state.county && (r.region||'')!==state.county) return false;
   if(except!=='town' && state.cat!=='outofstate' && state.town && (r.city||'')!==state.town) return false;
-  var q=normName(state.q);
+  var q=searchNorm(state.q);
   if(q && r._hay.indexOf(q)===-1) return false;
   if(state.near && nearPos){ if(r._dist==null) return false; if(state.nearRadius!=='nearest' && r._dist>+state.nearRadius) return false; }
   return true;
 }
 function filtered(){
-  var q=normName(state.q);
+  var q=searchNorm(state.q);
   var list=rows.filter(function(r){
     if(state.hideVisited && visited[r.slug]) return false;
     if(state.savedOnly && !savedSet[r.slug]) return false;
@@ -1248,7 +1254,7 @@ function facetTowns(){
 }
 function renderPills(){
   var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, cafes:0, grills:0, mexican:0, cider:0, bbq:0, sandwiches:0, poi:0, other:0, overlooks:0, pullouts:0, lakes:0, waterfalls:0, breweries:0, lodging:0, outofstate:0};
-  rows.forEach(function(r){ if(isOutOfState(r)){ if(state.hideVisited && visited[r.slug]) return; if(state.savedOnly && !savedSet[r.slug]) return; var oq=normName(state.q); if(oq && r._hay.indexOf(oq)===-1) return; counts.outofstate++; return; } if(!passesExcept(r, 'cat')) return; counts.all++; counts[r._cat]++; if(r._cat!=='winery' && WINERY_NAMES[(r.name||'').toLowerCase()]) counts.winery++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
+  rows.forEach(function(r){ if(isOutOfState(r)){ if(state.hideVisited && visited[r.slug]) return; if(state.savedOnly && !savedSet[r.slug]) return; var oq=searchNorm(state.q); if(oq && r._hay.indexOf(oq)===-1) return; counts.outofstate++; return; } if(!passesExcept(r, 'cat')) return; counts.all++; counts[r._cat]++; if(r._cat!=='winery' && WINERY_NAMES[(r.name||'').toLowerCase()]) counts.winery++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
   var html='';
   CATS.forEach(function(c){
     html+='<button type="button" data-cat="'+c.id+'" class="'+(state.cat===c.id?'active':(counts[c.id]===0?'zero':''))+'" aria-pressed="'+(state.cat===c.id)+'">'+esc(c.label)+' ('+counts[c.id]+')'+((state.cat===c.id&&c.id!=='all')?'<span class="pillx" data-clearx="cat" role="button" aria-label="Clear category filter">&#10005;</span>':'')+'</button>';
@@ -1335,7 +1341,7 @@ function renderFilterSummary(){
 var fsumSeg = null;
 function catCounts(){
   var counts={all:0, marker:0, winery:0, food:0, sight:0, road:0, burger:0, pizza:0, saloon:0, roadhouse:0, chinese:0, asian:0, italian:0, steakhouse:0, cafes:0, grills:0, mexican:0, cider:0, bbq:0, sandwiches:0, poi:0, other:0, overlooks:0, pullouts:0, lakes:0, waterfalls:0, breweries:0, lodging:0, outofstate:0};
-  rows.forEach(function(r){ if(isOutOfState(r)){ if(state.hideVisited && visited[r.slug]) return; if(state.savedOnly && !savedSet[r.slug]) return; var oq=normName(state.q); if(oq && r._hay.indexOf(oq)===-1) return; counts.outofstate++; return; } if(!passesExcept(r, 'cat')) return; counts.all++; counts[r._cat]++; if(r._cat!=='winery' && WINERY_NAMES[(r.name||'').toLowerCase()]) counts.winery++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
+  rows.forEach(function(r){ if(isOutOfState(r)){ if(state.hideVisited && visited[r.slug]) return; if(state.savedOnly && !savedSet[r.slug]) return; var oq=searchNorm(state.q); if(oq && r._hay.indexOf(oq)===-1) return; counts.outofstate++; return; } if(!passesExcept(r, 'cat')) return; counts.all++; counts[r._cat]++; if(r._cat!=='winery' && WINERY_NAMES[(r.name||'').toLowerCase()]) counts.winery++; for(var t in TAGS){ if(TAGS[t][r.slug]) counts[t]++; } for(var f in TAGFNS){ if(TAGFNS[f](r)) counts[f]++; } });
   return counts;
 }
 function fsumItemsHTML(items, current){
@@ -2516,7 +2522,7 @@ function ingestLocations(all){
        categoryOf() remains only as the fallback for a row that arrives without one. */
     r._cat=(r.category==='marker'||r.category==='winery'||r.category==='food'||r.category==='sight'||r.category==='road') ? r.category : categoryOf(r); bySlug[r.slug]=r;
     r._nn=normName(r.name);
-    r._hay=normName([r.name,r.city,r.region,r.address,r.short_description].join(' '));
+    r._hay=searchNorm([r.name,r.city,r.region,r.address,r.short_description].join(' '));
   });
   rows.sort(function(a,b){ return a.name.localeCompare(b.name); });
   computeCentroids();
@@ -2633,7 +2639,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282005';
+var BUILD = '202612282024';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

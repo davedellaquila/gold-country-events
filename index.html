@@ -664,9 +664,10 @@ html{overscroll-behavior-y:none}
      attached (Dave, Dec 25, 2026): "Free" / "Free admission" qualify;
      "Free for members / $15 non-members" does not — it charges. A blank
      cost is unknown, never free: prices are stated by sources, not guessed. */
+  function searchNorm(s){ return (s||'').toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/'/g,'').replace(/&/g,' and ').replace(/[-.\/]/g,' ').replace(/\s+/g,' ').trim(); }
   function isFree(ev){ var c = (ev.cost || '').trim(); return !!c && /^free\b/i.test(c) && !/\$\s*\d/.test(c); }
   function facetRows(except, skipWhen){
-    var q = state.q.trim().toLowerCase();
+    var q = searchNorm(state.q);
     return rows.filter(function(ev){
       if(state.savedOnly && !(ev.slug && savedSet[ev.slug])) return false;
       if(state.freeOnly && !isFree(ev)) return false;
@@ -676,7 +677,7 @@ html{overscroll-behavior-y:none}
       if(except!=='town' && state.town && ev.town !== state.town) return false;
       if(except!=='host' && state.host && ev.host !== state.host) return false;
       if(q){
-        var hay = (ev.name+' '+ev.location+' '+ev.host+' '+ev.town).toLowerCase();
+        var hay = searchNorm(ev.name+' '+ev.location+' '+ev.host+' '+ev.town);
         if(hay.indexOf(q)===-1) return false;
       }
       return true;
@@ -1560,7 +1561,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282005';
+var BUILD = '202612282024';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
