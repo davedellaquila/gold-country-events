@@ -69,6 +69,16 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
      segments are pills that open menus in place. */
   .filtersum{position:fixed}
   .fsum-pill{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow);min-height:38px}
+/* Mini-bar fit (Dave's defect report, Dec 28, 2026): bar pills shrink and
+   their labels ellipsize instead of clipping under the Filters CTA. The
+   chevron and the clear-✕ never shrink. */
+.fsum-pill{display:inline-flex;align-items:center;min-width:0}
+.pill-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fsum-pill .car{flex:none;margin-left:5px}
+.fsum-pill .pillx{flex:none}
+.fsum-extras{display:inline-flex;align-items:center;min-width:0}
+.fsum-extras .pillx{flex:none}
+
   .fsum-pill.on{background:var(--chip);border-color:var(--rust)}
   .fsum-pill.open{outline:3px solid var(--gold);outline-offset:-3px}
   .fsum-pill .car{font-size:10px;opacity:.65}
@@ -1323,21 +1333,21 @@ function renderFilterSummary(){
      as a trailing text chip, as on the events viewer. Every section is
      still named with its selected value, defaults included — a section
      at its default shows its "All …" value rather than disappearing. */
-  var catPill = '<button type="button" class="fsum-pill' + (state.cat !== 'all' ? ' on' : '') + (fsumSeg === 'cat' ? ' open' : '') + '" data-seg="cat" aria-expanded="' + (fsumSeg === 'cat' ? 'true' : 'false') + '">' + esc(catLabel()) + ' <span class="car">&#9662;</span>' + (state.cat !== 'all' ? '<span class="pillx" data-clearx="cat" role="button" aria-label="Clear category filter">&#10005;</span>' : '') + '</button>';
+  var catPill = '<button type="button" class="fsum-pill' + (state.cat !== 'all' ? ' on' : '') + (fsumSeg === 'cat' ? ' open' : '') + '" data-seg="cat" aria-expanded="' + (fsumSeg === 'cat' ? 'true' : 'false') + '">' + '<span class="pill-label">' + esc(catLabel()) + '</span><span class="car">&#9662;</span>' + (state.cat !== 'all' ? '<span class="pillx" data-clearx="cat" role="button" aria-label="Clear category filter">&#10005;</span>' : '') + '</button>';
   var geoPill = '';
   if(state.cat !== 'outofstate'){
     var geoParts = [];
     if(state.geoMode === 'counties'){ geoParts.push(state.county ? state.county : 'All Counties'); if(state.town) geoParts.push(state.town); }
     else { geoParts.push(state.town ? state.town : 'All Towns'); if(state.county) geoParts.push(state.county); }
-    geoPill = '<button type="button" class="fsum-pill' + ((state.county || state.town) ? ' on' : '') + (fsumSeg === 'geo' ? ' open' : '') + '" data-seg="geo" aria-expanded="' + (fsumSeg === 'geo' ? 'true' : 'false') + '">' + esc(geoParts.join(' \u00B7 ')) + ' <span class="car">&#9662;</span>' + ((state.county || state.town) ? '<span class="pillx" data-clearx="geo" role="button" aria-label="Clear geography filter">&#10005;</span>' : '') + '</button>';
+    geoPill = '<button type="button" class="fsum-pill' + ((state.county || state.town) ? ' on' : '') + (fsumSeg === 'geo' ? ' open' : '') + '" data-seg="geo" aria-expanded="' + (fsumSeg === 'geo' ? 'true' : 'false') + '">' + '<span class="pill-label">' + esc(geoParts.join(' \u00B7 ')) + '</span><span class="car">&#9662;</span>' + ((state.county || state.town) ? '<span class="pillx" data-clearx="geo" role="button" aria-label="Clear geography filter">&#10005;</span>' : '') + '</button>';
   }
   var html = geoPill + catPill; /* pill order mirrors the panel: geography first, then kind (Dave, Dec 28, 2026) */
-  if(state.q) html += '<span class="fsum-extras">\u201C' + esc(state.q) + '\u201D<span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
-  if(state.hideVisited) html += '<span class="fsum-extras">Visited hidden<span class="pillx" data-clearx="visited" role="button" aria-label="Clear hide-visited filter">&#10005;</span></span>';
-  if(state.savedOnly) html += '<span class="fsum-extras">\u2605 Saved<span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
+  if(state.q) html += '<span class="fsum-extras"><span class="pill-label">\u201C' + esc(state.q) + '\u201D</span><span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
+  if(state.hideVisited) html += '<span class="fsum-extras"><span class="pill-label">Visited hidden</span><span class="pillx" data-clearx="visited" role="button" aria-label="Clear hide-visited filter">&#10005;</span></span>';
+  if(state.savedOnly) html += '<span class="fsum-extras"><span class="pill-label">\u2605 Saved</span><span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
   var extras = [];
   if(state.near) extras.push((state.drive ? 'Drive mode' : 'Near me') + ' \u00B7 ' + nearRadiusLabel());
-  if(extras.length) html += '<span class="fsum-extras">' + esc(extras.join(' \u00B7 ')) + '</span>';
+  if(extras.length) html += '<span class="fsum-extras"><span class="pill-label">' + esc(extras.join(' \u00B7 ')) + '</span></span>';
   t.innerHTML = html;
   t.querySelectorAll('.fsum-pill').forEach(function(p){
     p.addEventListener('click', function(ev){ ev.stopPropagation(); toggleFsumMenu(p.getAttribute('data-seg')); });
@@ -2673,7 +2683,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282144';
+var BUILD = '202612282151';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

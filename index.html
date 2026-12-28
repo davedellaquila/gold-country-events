@@ -131,6 +131,12 @@
      segment is a pill; tapping it opens a menu of that filter's values right
      on the bar. Tapping anywhere else on the bar keeps the scroll-back. */
   .fsum-pill{border:1px solid var(--line2);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 15px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.20);min-height:40px}
+  .fsum-pill{display:inline-flex;align-items:center;min-width:0}
+  .pill-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fsum-pill .car{flex:none;margin-left:5px}
+  .fsum-pill .pillx{flex:none}
+  .fsum-extras{display:inline-flex;align-items:center;min-width:0}
+  .fsum-extras .pillx{flex:none}
   .fsum-pill.on{border-color:var(--rust);color:var(--rust)}
   .fsum-pill.open{outline:3px solid var(--focus);outline-offset:-3px}
   .fsum-pill .car{font-size:10px;opacity:.65;margin-left:2px}
@@ -978,14 +984,14 @@ html{overscroll-behavior-y:none}
        than wrapping or dropping a section. Refreshed from render(), so
        every selection path keeps it live. */
     function pill(seg, label, on){
-      return '<button type="button" class="fsum-pill' + (on ? ' on' : '') + (fsumSeg === seg ? ' open' : '') + '" data-seg="' + seg + '" aria-expanded="' + (fsumSeg === seg ? 'true' : 'false') + '">' + esc(label) + '<span class="car" aria-hidden="true">&#9662;</span>' + (on ? '<span class="pillx" data-clearx="' + seg + '" role="button" aria-label="Clear filter">&#10005;</span>' : '') + '</button>';
+      return '<button type="button" class="fsum-pill' + (on ? ' on' : '') + (fsumSeg === seg ? ' open' : '') + '" data-seg="' + seg + '" aria-expanded="' + (fsumSeg === seg ? 'true' : 'false') + '">' + '<span class="pill-label">' + esc(label) + '</span><span class="car" aria-hidden="true">&#9662;</span>' + (on ? '<span class="pillx" data-clearx="' + seg + '" role="button" aria-label="Clear filter">&#10005;</span>' : '') + '</button>';
     }
     var html = pill('host', state.host ? state.host : 'All Hosts', !!state.host)
       + '<span class="fsum-sep">\u00B7</span>' + pill('town', state.town ? state.town : 'All Towns', !!state.town)
       + '<span class="fsum-sep">\u00B7</span>' + pill('when', WHEN_LABELS[state.when] || 'Upcoming', state.when !== 'upcoming'); /* pill order mirrors the panel: host, towns, then dates (Dave, Dec 28, 2026) */
-    if(state.q) html += '<span class="fsum-extras">\u201C' + esc(state.q) + '\u201D<span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
-    if(state.savedOnly) html += '<span class="fsum-extras">\u2605 Saved<span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
-    if(state.freeOnly) html += '<span class="fsum-extras">Free<span class="pillx" data-clearx="free" role="button" aria-label="Clear free-only filter">&#10005;</span></span>';
+    if(state.q) html += '<span class="fsum-extras"><span class="pill-label">\u201C' + esc(state.q) + '\u201D</span><span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
+    if(state.savedOnly) html += '<span class="fsum-extras"><span class="pill-label">\u2605 Saved</span><span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
+    if(state.freeOnly) html += '<span class="fsum-extras"><span class="pill-label">Free</span><span class="pillx" data-clearx="free" role="button" aria-label="Clear free-only filter">&#10005;</span></span>';
     var extras = [];
     if(extras.length) html += '<span class="fsum-extras">' + esc(extras.join(' \u00B7 ')) + '</span>';
     t.innerHTML = html;
@@ -1593,7 +1599,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282144';
+var BUILD = '202612282151';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
