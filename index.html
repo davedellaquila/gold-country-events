@@ -1079,6 +1079,7 @@ html{overscroll-behavior-y:none}
         state.shown = PAGE;
         closeFsumMenu();
         render();
+        scrollToResultsTop();
       });
     });
     m.hidden = false;
@@ -1390,17 +1391,12 @@ html{overscroll-behavior-y:none}
     if(tb) tb.scrollIntoView({ behavior:'smooth', block:'start' });
   }
   function scrollToResults(){
-    /* Filter-change reset (Places final form, adopted Dec 13, 2026;
-       supersedes the Nov 27 first-card landing): a filter change lands
-       with the SEARCH BOX at the top of the viewport - the masthead
-       scrolls away and the new set starts right under the search.
-       Search typing and the search clear button deliberately never
-       call this. */
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){
-      var sb = $('searchbox'); if(!sb) return;
-      var y = sb.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo(0, Math.max(0, y));
-    }); });
+    /* Every filter change now lands at the TOP OF THE RESULTS (Dave,
+       Dec 28, 2026): pill picks, switches, deselects, panel changes and
+       Enter all share the pill-clear landing. All of this function's
+       callers are filter changes, so it delegates. Search typing and
+       the search clear deliberately never call this. */
+    scrollToResultsTop();
   }
   function pulseHit(el){
     if(!el) return;
@@ -1575,7 +1571,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282029';
+var BUILD = '202612282045';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

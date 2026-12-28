@@ -1261,7 +1261,7 @@ function renderPills(){
   });
   pillsEl.innerHTML=html;
   pillsEl.querySelectorAll('button[data-cat]').forEach(function(b){
-    b.addEventListener('click', function(){ var v=b.getAttribute('data-cat'); state.cat=(state.cat===v && v!=='all') ? 'all' : v; if(state.cat==='outofstate'){ state.county=''; state.town=''; townsOpen=false; } state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); });
+    b.addEventListener('click', function(){ var v=b.getAttribute('data-cat'); state.cat=(state.cat===v && v!=='all') ? 'all' : v; if(state.cat==='outofstate'){ state.county=''; state.town=''; townsOpen=false; } state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResultsTop(); });
   });
   pillsEl.querySelectorAll('.pillx').forEach(function(x){ x.addEventListener('click', function(ev){ ev.stopPropagation(); ev.preventDefault(); state.cat='all'; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResultsTop(); }); });
   renderTowns();
@@ -1289,8 +1289,10 @@ function activeFilterCount(){
   return n;
 }
 function scrollToResultsTop(){
-  /* Pill-clear landing (Dave, Dec 28, 2026, per his screenshot): after a
-     circled-x clear, land at the TOP OF THE RESULTS \u2014 the visited bar at
+  /* Results-top landing (Dave, Dec 28, 2026, per his screenshot; extended
+     the same day to EVERY pill value change and to Enter): a pill clear,
+     a pill pick, a switch, a deselect back to All, and Enter in the text
+     filter all land at the TOP OF THE RESULTS \u2014 the visited bar at
      the top of the viewport, under the sticky minibar, count line and
      first cards below. Distinct from scrollToResults (the search-box
      landing kept by filter changes and Enter) and from the search
@@ -1421,6 +1423,7 @@ function applyFsumPick(seg, v){
     townsOpen = false;
   }
   state.shown = PAGE; saveState(); closeFsumMenu(); renderPills(); renderGrid(true);
+  scrollToResultsTop();
 }
 document.addEventListener('click', function(e){
   var bar = document.getElementById('filtersum');
@@ -1545,7 +1548,7 @@ function renderCountyPills(){
   townsEl.innerHTML=html;
   wireGeoToggle(); wireGeoX(townsEl);
   var tc=townsEl.querySelector('button[data-town-clear]');
-  if(tc) tc.addEventListener('click', function(){ state.town=''; townsOpen=false; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); });
+  if(tc) tc.addEventListener('click', function(){ state.town=''; townsOpen=false; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResultsTop(); });
   townsEl.querySelectorAll('button[data-county]').forEach(function(b){
     b.addEventListener('click', function(){
       var v=b.getAttribute('data-county');
@@ -1555,7 +1558,7 @@ function renderCountyPills(){
         rows.forEach(function(r){ if(r.city===state.town && r.region===state.county) inCounty=true; });
         if(!inCounty) state.town='';
       }
-      townsOpen=false; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults();
+      townsOpen=false; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResultsTop();
     });
   });
 }
@@ -1574,7 +1577,7 @@ function wireGeoX(scope){
 function renderTowns(){
   if(state.cat==='outofstate'){
     townsEl.innerHTML=geoToggleHTML()+'<button type="button" data-town="" class="active" aria-pressed="true">All towns</button>';
-    townsEl.querySelectorAll('button[data-town]').forEach(function(b){ b.addEventListener('click', function(){ state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); }); });
+    townsEl.querySelectorAll('button[data-town]').forEach(function(b){ b.addEventListener('click', function(){ state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResultsTop(); }); });
     wireGeoToggle();
     return;
   }
@@ -1620,13 +1623,13 @@ function renderTowns(){
   }
   townsEl.innerHTML=html;
   townsEl.querySelectorAll('button[data-town]').forEach(function(b){
-    b.addEventListener('click', function(){ var v=b.getAttribute('data-town'); state.town=(state.town===v && v!=='') ? '' : v; townsOpen=false; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); });
+    b.addEventListener('click', function(){ var v=b.getAttribute('data-town'); state.town=(state.town===v && v!=='') ? '' : v; townsOpen=false; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResultsTop(); });
   });
   var tg=townsEl.querySelector('button[data-towns-toggle]');
   if(tg) tg.addEventListener('click', function(){ townsOpen=!townsOpen; renderTowns(); });
   wireGeoToggle(); wireGeoX(townsEl);
   var cc=townsEl.querySelector('button[data-county-clear]');
-  if(cc) cc.addEventListener('click', function(){ state.county=''; townsOpen=false; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); });
+  if(cc) cc.addEventListener('click', function(){ state.county=''; townsOpen=false; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResultsTop(); });
 }
 /* Preferred map app — the Burgers guide pattern (Nov 24, 2026): one
    device-saved choice drives every map link. The storage key is SHARED with
@@ -1738,7 +1741,7 @@ function wireEmpty(){
       if(a === 'nearoff'){ setNearOff(); return; }
       if(a === 'allnear'){ state.cat='all'; state.town=''; state.county=''; }
       if(a === 'clear'){ state.cat='all'; state.town=''; state.county=''; state.q=''; qEl.value=''; updateQClear(); }
-      state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults();
+      state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResultsTop();
     });
   });
 }
@@ -2390,7 +2393,7 @@ qEl.addEventListener('input', function(){
    filter change lands. */
 qEl.addEventListener('keydown', function(e){
   if(e.key==='Enter'){ e.preventDefault(); clearTimeout(qTimer);
-    state.q=qEl.value; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResults(); }
+    state.q=qEl.value; state.shown=PAGE; saveState(); renderPills(); renderGrid(true); scrollToResultsTop(); }
 });
 if(qClear){ qClear.addEventListener('click', function(){
   /* Clear ONLY the text — category/town pills keep their state, exactly as
@@ -2655,7 +2658,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282034';
+var BUILD = '202612282045';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
