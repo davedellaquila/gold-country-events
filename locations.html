@@ -98,7 +98,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
   .fsum-item.sel{font-weight:700}
   .fsum-item.zero{opacity:.55}
 .search{width:100%;padding:12px 48px 12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;min-height:44px}
-.search-wrap{position:relative}
+.search-wrap{position:relative;margin-top:12px} /* breathing room above the box in its new below-the-pills home (Dave, Dec 28, 2026) */
 .search-clear{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:32px;height:32px;min-width:32px;min-height:32px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--muted);font-size:15px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
 .search-clear.visible{display:inline-flex}
 .search::-webkit-search-cancel-button,.search::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
@@ -108,7 +108,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
 .hero-summary .pill{display:inline-block;font-family:Inter,sans-serif;font-size:13.5px;font-weight:700;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:6px 13px;color:var(--ink)}
 .mappref{align-items:center}
 .mappref-label{font-family:Inter,sans-serif;font-size:13px;font-weight:700;color:var(--muted)}
-.visitedbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:10px;background:var(--teal-bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.visitedbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;background:var(--teal-bg);border:1px solid var(--line);border-radius:12px;padding:12px}
 .visitedbar strong{font-family:Inter,sans-serif;font-size:14px;color:var(--teal)}
 .visited-progress-track{flex:1 1 120px;min-width:100px;height:8px;border-radius:999px;background:var(--card);border:1px solid var(--line);overflow:hidden}
 .visited-progress-fill{height:100%;width:0%;background:var(--teal);border-radius:999px;transition:width .25s ease}
@@ -2683,7 +2683,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282151';
+var BUILD = '202612282159';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
