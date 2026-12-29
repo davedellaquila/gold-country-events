@@ -98,14 +98,14 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
   .pillx{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin-left:7px;border:1.5px solid currentColor;border-radius:50%;font-size:11px;line-height:1;font-weight:700;vertical-align:middle;cursor:pointer;flex:none;opacity:.8}
   .pillx:hover{opacity:1}
   .fsum-extras{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 13px;box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
-  #fsum-menu{position:absolute;top:calc(100% + 8px);left:0;right:auto;width:max-content;max-width:100%;max-height:52vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:70;text-align:left}
+  #fsum-menu{position:absolute;top:calc(100% + 8px);left:0;right:auto;width:max-content;max-width:100%;max-height:52vh;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;-webkit-mask-image:none;mask-image:none;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:70;text-align:left}
   #fsum-menu[hidden]{display:none}
   .fsum-mode{display:flex;gap:6px;padding:2px 2px 8px}
   .fsum-mode button{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:36px}
   .fsum-mode button.active{background:var(--chip);border-color:var(--rust)}
-  .fsum-item{display:flex;align-items:center;gap:8px;width:100%;border:none;background:none;color:var(--ink);font:inherit;font-size:14.5px;padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left;min-height:40px}
+  .fsum-item{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;border:none;background:none;color:var(--ink);font:inherit;font-size:14.5px;padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left;min-height:40px}
   .fsum-item:hover{background:var(--bg)}
-  .fsum-item .fi-label{flex:1 1 auto}
+  .fsum-item .fi-label{flex:1 1 auto;padding-left:2px}
   
   .fsum-item .fi-check{color:var(--rust);font-weight:700}
   .fsum-item.sel{font-weight:700}
@@ -1451,7 +1451,19 @@ function buildFsumMenu(seg){
   });
 }
 function paintFsumOpen(){ document.querySelectorAll('#filtersum .fsum-pill').forEach(function(p){ var open = p.getAttribute('data-seg') === fsumSeg; p.classList.toggle('open', open); p.setAttribute('aria-expanded', open ? 'true' : 'false'); }); }
-function showFsumMenu(seg){ fsumSeg = seg; var p = document.querySelector('#filtersum .fsum-pill[data-seg="' + seg + '"]'); if(p && p.scrollIntoView) p.scrollIntoView({ block:'nearest', inline:'nearest' }); buildFsumMenu(seg); document.getElementById('fsum-menu').hidden = false; paintFsumOpen(); }
+function showFsumMenu(seg){ fsumSeg = seg; var p = document.querySelector('#filtersum .fsum-pill[data-seg="' + seg + '"]'); if(p && p.scrollIntoView) p.scrollIntoView({ block:'nearest', inline:'nearest' }); buildFsumMenu(seg); document.getElementById('fsum-menu').hidden = false; paintFsumOpen(); placeFsumMenu(); }
+function placeFsumMenu(){
+  if(!fsumSeg) return;
+  var bar = document.getElementById('filtersum'), menu = document.getElementById('fsum-menu');
+  var pill = bar ? bar.querySelector('.fsum-pill[data-seg="' + fsumSeg + '"]') : null;
+  if(!bar || !menu || !pill || menu.hidden) return;
+  var br = bar.getBoundingClientRect(), pr = pill.getBoundingClientRect();
+  var left = Math.round(pr.left - br.left);
+  left = Math.max(0, Math.min(left, Math.max(0, bar.clientWidth - menu.offsetWidth)));
+  menu.style.left = left + 'px';
+  menu.scrollLeft = 0;
+}
+(function(){ var t = document.getElementById('filtersum-text'); if(t) t.addEventListener('scroll', placeFsumMenu); window.addEventListener('resize', placeFsumMenu); })();
 function closeFsumMenu(){ fsumSeg = null; var m = document.getElementById('fsum-menu'); if(m) m.hidden = true; paintFsumOpen(); }
 function toggleFsumMenu(seg){ if(fsumSeg === seg){ closeFsumMenu(); } else { showFsumMenu(seg); } }
 function applyFsumPick(seg, v){
@@ -2741,7 +2753,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612290327';
+var BUILD = '202612290357';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

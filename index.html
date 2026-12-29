@@ -144,8 +144,8 @@
   .pillx{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin-left:7px;border:1.5px solid currentColor;border-radius:50%;font-size:11px;line-height:1;font-weight:700;vertical-align:middle;cursor:pointer;flex:none;opacity:.8}
   .pillx:hover{opacity:1}
   .fsum-sep{opacity:.55;margin:0 2px}
-  .fsum-menu{position:absolute;top:calc(100% + 8px);left:6px;right:auto;width:max-content;max-width:calc(100% - 12px);background:var(--surface);border:1px solid var(--line2);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:6px;max-height:46vh;overflow:auto;z-index:61;cursor:default;text-align:left}
-  .fsum-item{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;color:var(--ink);font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
+  .fsum-menu{position:absolute;top:calc(100% + 8px);left:6px;right:auto;width:max-content;max-width:calc(100% - 12px);box-sizing:border-box;-webkit-mask-image:none;mask-image:none;background:var(--surface);border:1px solid var(--line2);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:6px;max-height:46vh;overflow-y:auto;overflow-x:hidden;z-index:61;cursor:default;text-align:left}
+  .fsum-item{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;border:none;background:none;color:var(--ink);font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
   .fsum-item:hover{background:var(--bg)}
   .fsum-item[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink);font-weight:700}
   
@@ -1040,7 +1040,19 @@ html{overscroll-behavior-y:none}
      Upcoming), per the fleet pill rule. Tap outside or Esc closes. */
   var fsumSeg = null;
   function paintFsumOpen(){ Array.prototype.forEach.call(document.querySelectorAll('#filtersum .fsum-pill'), function(p){ var open = p.getAttribute('data-seg') === fsumSeg; p.classList.toggle('open', open); p.setAttribute('aria-expanded', open ? 'true' : 'false'); }); }
-  function closeFsumMenu(){ var m = $('fsum-menu'); if(m) m.hidden = true; fsumSeg = null; paintFsumOpen(); }
+  function placeFsumMenu(){
+  if(!fsumSeg) return;
+  var bar = document.getElementById('filtersum'), menu = document.getElementById('fsum-menu');
+  var pill = bar ? bar.querySelector('.fsum-pill[data-seg="' + fsumSeg + '"]') : null;
+  if(!bar || !menu || !pill || menu.hidden) return;
+  var br = bar.getBoundingClientRect(), pr = pill.getBoundingClientRect();
+  var left = Math.round(pr.left - br.left);
+  left = Math.max(0, Math.min(left, Math.max(0, bar.clientWidth - menu.offsetWidth)));
+  menu.style.left = left + 'px';
+  menu.scrollLeft = 0;
+}
+(function(){ var t = document.getElementById('filtersum-text'); if(t) t.addEventListener('scroll', placeFsumMenu); window.addEventListener('resize', placeFsumMenu); })();
+function closeFsumMenu(){ var m = $('fsum-menu'); if(m) m.hidden = true; fsumSeg = null; paintFsumOpen(); }
   function fsumItems(seg){
     var items = [];
     if(seg === 'when'){
@@ -1087,6 +1099,7 @@ html{overscroll-behavior-y:none}
     });
     m.hidden = false;
     paintFsumOpen();
+    placeFsumMenu();
   }
   document.addEventListener('click', function(e){
     var bar = $('filtersum'), m = $('fsum-menu');
@@ -1600,7 +1613,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612290244';
+var BUILD = '202612290357';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
