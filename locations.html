@@ -98,7 +98,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
   .pillx{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin-left:7px;border:1.5px solid currentColor;border-radius:50%;font-size:11px;line-height:1;font-weight:700;vertical-align:middle;cursor:pointer;flex:none;opacity:.8}
   .pillx:hover{opacity:1}
   .fsum-extras{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 13px;box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
-  #fsum-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;max-height:52vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:70;text-align:left}
+  #fsum-menu{position:absolute;top:calc(100% + 8px);left:0;right:auto;width:max-content;max-width:100%;max-height:52vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:70;text-align:left}
   #fsum-menu[hidden]{display:none}
   .fsum-mode{display:flex;gap:6px;padding:2px 2px 8px}
   .fsum-mode button{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:36px}
@@ -106,7 +106,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,6vw,64px);l
   .fsum-item{display:flex;align-items:center;gap:8px;width:100%;border:none;background:none;color:var(--ink);font:inherit;font-size:14.5px;padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left;min-height:40px}
   .fsum-item:hover{background:var(--bg)}
   .fsum-item .fi-label{flex:1 1 auto}
-  .fsum-item .fi-n{color:var(--muted);font-size:13px}
+  
   .fsum-item .fi-check{color:var(--rust);font-weight:700}
   .fsum-item.sel{font-weight:700}
   .fsum-item.zero{opacity:.55}
@@ -1408,7 +1408,7 @@ function catCounts(){
 function fsumItemsHTML(items, current){
   return items.map(function(it){
     var sel = it.v === current;
-    return '<button type="button" class="fsum-item' + (sel ? ' sel' : '') + ((it.count === 0 && !sel) ? ' zero' : '') + '" data-v="' + esc(it.v) + '"><span class="fi-label">' + esc(it.label) + '</span>' + (sel ? '<span class="fi-check">&#10003;</span>' : '<span class="fi-n">' + it.count + '</span>') + '</button>';
+    return '<button type="button" class="fsum-item' + (sel ? ' sel' : '') + ((it.count === 0 && !sel) ? ' zero' : '') + '" data-v="' + esc(it.v) + '"><span class="fi-label">' + esc(it.label) + ((it.count === '' || it.count == null) ? '' : ' (' + it.count + ')') + '</span>' + (sel ? '<span class="fi-check">&#10003;</span>' : '') + '</button>';
   }).join('');
 }
 function buildFsumMenu(seg){
@@ -2741,7 +2741,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282235';
+var BUILD = '202612290244';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }

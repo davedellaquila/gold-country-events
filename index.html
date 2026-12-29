@@ -144,11 +144,11 @@
   .pillx{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin-left:7px;border:1.5px solid currentColor;border-radius:50%;font-size:11px;line-height:1;font-weight:700;vertical-align:middle;cursor:pointer;flex:none;opacity:.8}
   .pillx:hover{opacity:1}
   .fsum-sep{opacity:.55;margin:0 2px}
-  .fsum-menu{position:absolute;top:calc(100% + 8px);left:6px;right:6px;background:var(--surface);border:1px solid var(--line2);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:6px;max-height:46vh;overflow:auto;z-index:61;cursor:default;text-align:left}
-  .fsum-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:none;background:none;color:var(--ink);font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
+  .fsum-menu{position:absolute;top:calc(100% + 8px);left:6px;right:auto;width:max-content;max-width:calc(100% - 12px);background:var(--surface);border:1px solid var(--line2);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:6px;max-height:46vh;overflow:auto;z-index:61;cursor:default;text-align:left}
+  .fsum-item{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;color:var(--ink);font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
   .fsum-item:hover{background:var(--bg)}
   .fsum-item[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink);font-weight:700}
-  .fsum-item .n{font-size:12.5px;font-weight:600;opacity:.7}
+  
   .fsum-item.zero{opacity:.55}
   /* Phone pass for the floating bar (Dave, Dec 25, 2026, fleet rollout):
      smaller pills, carets dropped, tighter gaps — nothing clips. */
@@ -1068,7 +1068,7 @@ html{overscroll-behavior-y:none}
     if(fsumSeg === seg && !m.hidden){ closeFsumMenu(); return; }
     fsumSeg = seg;
     m.innerHTML = fsumItems(seg).map(function(it){
-      return '<button type="button" class="fsum-item' + (it.n ? '' : ' zero') + '" data-v="' + esc(it.v) + '" aria-pressed="' + (it.cur ? 'true' : 'false') + '"><span>' + esc(it.label) + '</span><span class="n">' + it.n + '</span></button>';
+      return '<button type="button" class="fsum-item' + (it.n ? '' : ' zero') + '" data-v="' + esc(it.v) + '" aria-pressed="' + (it.cur ? 'true' : 'false') + '"><span>' + esc(it.label) + ' (' + it.n + ')</span></button>';
     }).join('');
     Array.prototype.forEach.call(m.querySelectorAll('.fsum-item'), function(b){
       b.addEventListener('click', function(e){
@@ -1600,7 +1600,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612282237';
+var BUILD = '202612290244';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
