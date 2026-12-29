@@ -1832,7 +1832,7 @@ function renderGrid(reset){
   var total=rows.length;
   var markers=rows.filter(function(r){return r._cat==='marker';}).length;
   var photos=rows.filter(function(r){return r.photo_url;}).length;
-  countEl.textContent='Showing '+Math.min(state.shown,list.length)+' of '+list.length+' locations'+(list.length!==total?' (filtered from '+total+')':'')+' · '+total+' in the database ('+markers+' markers · '+photos+' with photos)';
+  countEl.textContent='Showing '+Math.min(state.shown,list.length)+' of '+list.length+' locations'+(list.length!==total?' (filtered from '+total+')':'');
   var driveList = !!(state.drive && state.near);
   var slice=list.slice(0, state.shown);
   if(!slice.length){
@@ -2762,7 +2762,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612290507';
+var BUILD = '202612290516';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
