@@ -299,6 +299,9 @@ footer{font-family:Inter,sans-serif;font-size:12.5px;color:var(--muted);margin-t
 .kind-label{font-family:Inter,sans-serif;font-size:12px;font-weight:700;color:var(--rust);letter-spacing:.03em}
 /* ---------- detail view ---------- */
 #detail-view .detail-wrap{max-width:860px;margin:0 auto;padding:20px 18px 56px}
+@keyframes detailfade{from{opacity:0}to{opacity:1}}
+#detail-view.fadein{animation:detailfade .22s ease-out}
+@media (prefers-reduced-motion: reduce){#detail-view.fadein{animation:none}}
 .back-btn{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14.5px;cursor:pointer;box-shadow:var(--shadow)}
 .back-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .detail-photofig{margin:18px 0 0}
@@ -2312,6 +2315,11 @@ function closeMapViewer(){
   if(fsMap){ try{ fsMap.remove(); }catch(e){} fsMap=null; }
   fsDotLayer=null; fsPin=null; fsMeCtl=null;
 }
+function fadeDetailIn(){
+  detailView.classList.remove('fadein');
+  void detailView.offsetWidth;
+  detailView.classList.add('fadein');
+}
 function showDetail(slug){
   var r=bySlug[slug];
   if(!r){ if(dataReady) showList(false); return; }
@@ -2336,7 +2344,9 @@ function showDetail(slug){
     }).catch(function(){});
   }
   currentDetail=slug;
+  var wasHidden=detailView.hidden;
   listView.style.display='none'; detailView.hidden=false;
+  if(wasHidden) fadeDetailIn();
   $('detail-loading').hidden=true; $('detail-body').hidden=false;
   var fig=$('detail-photofig'), noPh=$('detail-nophoto');
   currentGallery=galleryOf(r); currentPhotoIdx=0;
@@ -2366,7 +2376,7 @@ function showDetail(slug){
   loadStoryIndex().then(function(){ if(currentDetail===slug) renderDetailStories(slug); });
   renderDetailMap(r);
   document.title=r.name+' — Places of the Gold Country';
-  window.scrollTo(0,0);
+  var droot=document.documentElement, prevSb=droot.style.scrollBehavior; droot.style.scrollBehavior='auto'; window.scrollTo(0,0); droot.style.scrollBehavior=prevSb;
 }
 function showList(restore){
   teardownDetailMap();
@@ -2619,12 +2629,12 @@ if(initialRoute){
   if(hasQueryRoute && !hasHashRoute){
     try{ window.history.replaceState(null,'',window.location.pathname+'#/place/'+encodeURIComponent(initialRoute)); }catch(e){}
   }
-  listView.style.display='none'; detailView.hidden=false; $('detail-loading').hidden=false; $('detail-body').hidden=true;
+  listView.style.display='none'; detailView.hidden=false; fadeDetailIn(); $('detail-loading').hidden=false; $('detail-body').hidden=true;
 }
 window.addEventListener('hashchange', function(){
   var r=routeSlug();
   if(r && dataReady && bySlug[r]) showDetail(r);
-  else if(r && !dataReady){ coldDetail=true; listView.style.display='none'; detailView.hidden=false; $('detail-loading').hidden=false; $('detail-body').hidden=true; }
+  else if(r && !dataReady){ coldDetail=true; listView.style.display='none'; detailView.hidden=false; fadeDetailIn(); $('detail-loading').hidden=false; $('detail-body').hidden=true; }
   else showList(true);
 });
 
@@ -2763,7 +2773,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612290523';
+var BUILD = '202612290539';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
