@@ -276,7 +276,7 @@ footer{font-family:Inter,sans-serif;font-size:12.5px;color:var(--muted);margin-t
 .map-viewer-hint{margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font-family:Inter,sans-serif;font-size:14px;font-weight:600;color:var(--ink);background:var(--paper);border-top:1px solid var(--line);text-align:center}
 .map-expand-btn{width:34px;height:34px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;line-height:1;cursor:pointer;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:0}
 .map-dark-btn{width:34px;height:34px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;line-height:1;cursor:pointer;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:0}
-.leaflet-container.mapdark .leaflet-tile-pane{filter:brightness(.72) invert(100%) hue-rotate(180deg) contrast(1.5) saturate(.45)}
+.leaflet-container.mapdark .leaflet-tile-pane{filter:invert(100%) hue-rotate(180deg) brightness(2.4) contrast(1.02) saturate(.5)}
 .viewer img{max-width:96vw;max-height:84vh;object-fit:contain;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.5);-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .viewer-cap{color:#f5ead8;font-family:Inter,sans-serif;font-size:13.5px;margin:12px 0 0;text-align:center}
 .viewer-close{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff;font-size:20px;cursor:pointer;line-height:1;z-index:2}
@@ -2773,7 +2773,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612290539';
+var BUILD = '202612290554';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
