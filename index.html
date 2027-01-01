@@ -1586,8 +1586,19 @@ function closeFsumMenu(){ var m = $('fsum-menu'); if(m) m.hidden = true; fsumSeg
     var dq = new URLSearchParams(window.location.search).get('q');
     if(dq){
       $('q').value = dq; state.q = dq; $('searchbox').classList.add('has-q');
-      state.town=''; state.host=''; state.when='upcoming'; state.savedOnly=false;
+      state.town=''; state.host=''; state.savedOnly=false; state.freeOnly=false;
+      /* An explicit when= on the link (the Places past-events expander
+         sends when=past) governs; otherwise dates reset to Upcoming, as
+         before. Whichever wins, the date buttons are re-synced to the
+         state — the persisted-state restore above paints them from the
+         saved filter, and until Jan 1, 2027 this block changed the state
+         without repainting them, so a landing could show the Past pill
+         selected (with its correct count) while the list was actually
+         filtered to Upcoming and empty (Dave's report, Jan 1, 2027). */
+      var dw = new URLSearchParams(window.location.search).get('when');
+      state.when = (['next7','next30','all','past'].indexOf(dw) !== -1) ? dw : 'upcoming';
       var hs=$('host'); if(hs) hs.value='';
+      Array.prototype.forEach.call(document.querySelectorAll('#when button'), function(x){ x.setAttribute('aria-pressed', x.getAttribute('data-when')===state.when ? 'true' : 'false'); });
     }
   }catch(e){}
   load();
@@ -1613,7 +1624,7 @@ document.addEventListener('keydown', function(e){
    impossible; if the copy is somehow still stale after that, a quiet pill
    offers the refresh by tap. A foreground check that finds a detail view
    open shows the pill instead of yanking the page. */
-var BUILD = '202612290558';
+var BUILD = '202701012342';
 (function(){
   var GUARD = 'gcdb.reloadedFor';
   function servedBuild(html){ var m = /var BUILD = '([0-9]+)'/.exec(html); return m ? m[1] : null; }
